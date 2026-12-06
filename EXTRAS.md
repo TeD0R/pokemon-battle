@@ -1,0 +1,89 @@
+# Optional plan — extras beyond the spec
+
+Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the rest are at the end). The task is for a job application; these extras are the owner's own additions. They start only after the core plan ([PLAN.md](PLAN.md), steps 1–9) is done, each in its own commit, and none may break a core requirement.
+
+**Branch:** all extras go on `task/extras`, branched from the squashed `task/core` (owner decision 2026-12-06; see PLAN.md, Handover). The core branch never carries extras.
+
+**Limits that still hold:** PixiJS v8, GSAP, Vite/TypeScript and browser APIs only (Web Audio counts); no game engine, no audio library. HIG rules from PLAN.md apply to every new control.
+
+## Order
+
+| Step | Extra | Why this position | Depends on |
+|---|---|---|---|
+| E1 | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
+| E2 | X4 Game feel | builds on the effects in core step 6 | core step 6 |
+| E3 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
+| E4 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
+| E5 | X8 README GIF | records the final look | E2, E3 |
+
+## E1 — Seeded battles and replay (X3, ~30 min)
+
+- `?seed=<n>` seeds one RNG that picks the pair **and** drives the battle, so the same seed gives the same Pokémon and the same turns. Without `?seed`, a random seed is drawn and shown small in a corner ("seed 48213"), so any battle can be shared or reported.
+- "Повтори" (Pixi button, secondary style, enabled only when a battle has finished) replays the stored result with the same animations; no new fetch (cache).
+- **Checks:** unit test — the same seed gives the same ids and identical `TurnEvent[]`, a different seed differs; browser probe — two loads of `?seed=42` produce the same battle log; replay leaves the cleanup counts at baseline.
+
+## E2 — Game feel (X4, ~1–1.5 h)
+
+- Hit-stop: a ≈ 60 ms hold inside the hit timeline (timeline offset, not `setTimeout`).
+- Shake strength scales with damage as a share of max HP; crit keeps its stronger shake.
+- Idle breathing: a slow `scale.y` yoyo on each fighter, `repeat: -1`, tracked by the scene and killed in `destroy()` — also a live proof of requirement 7.
+- Particle burst on hit in the attacker's type colour (small Graphics shapes, pooled, destroyed with the scene).
+- `prefers-reduced-motion`: no shake, no hit-stop, particles reduced to a brief flash; idle breathing off.
+- **Checks:** cleanup probe (stage children and `gsap.globalTimeline.getChildren()` at baseline after 3 battles with idle loops running); screenshots mid-hit and crit; reduced-motion screenshot via Playwright `reducedMotion: 'reduce'`.
+
+## E3 — Sound and music (X2, ~1.5–2 h with listening rounds)
+
+**Generation** (tvai, `/mnt/Storage/tonverk-ai`, checked 2026-12-06):
+- Command form: `HF_HUB_OFFLINE=1 TVAI_OUT=/home/teo/Projects/pokemon/.local/audio-gen python3 tvai.py sfx "<prompt>" -n 4 --seed <s>`; loops with `tvai.py loop "TrackType: Instrument. <prompt>" --bpm 150 --bars 8`. `HF_HUB_OFFLINE=1` is needed until the owner logs in again (PLAN.md F10). Run from `/mnt/Storage/tonverk-ai`; output never lands in tvai's own `out/`.
+- Prompts describe the source, how it is struck and the room (tvai README, "Prompting"); they never name a game franchise. Music mood: upbeat, heroic, playful (tvai rule: no sad music).
+- Nobody here can listen: measure each take (length, 10–50 ms RMS envelope, spectral centroid), shortlist two per sound, and ask the owner to audition. The owner picks.
+
+| id | Moment | Draft prompt (to refine with the owner) |
+|---|---|---|
+| `enter` | fighter slides in | fast airy whoosh, cloth swish passing close to the microphone, dry |
+| `attack` | jump towards the target | short rising whoosh, quick and light, dry |
+| `hit` | normal hit | punchy cartoon impact, a soft fist hitting a padded cushion, dry, close microphone (first take already in `.local/audio-gen`) |
+| `crit` | critical hit | heavy punchy impact with a bright metallic ring, short, dry |
+| `super` | super effective | bright rising two-note chime, glassy, short |
+| `weak` | not very effective | dull muted thud, soft, short |
+| `faint` | fighter falls | descending soft synth slide with a light thump at the end |
+| `victory` | winner text | short triumphant chiptune fanfare, three bright notes, about two seconds |
+| `tap` | button press | soft short click of a plastic button, dry, very short |
+| `error` | network error | gentle low two-note blip, not harsh |
+| `battle` | music loop | `TrackType: Instrument.` energetic upbeat 8-bit chiptune battle loop, square wave lead, driving arpeggiated bass, punchy noise drums, heroic and playful — 150 BPM, 8 bars (12.8 s) (first takes already in `.local/audio-gen`) |
+
+**Packaging:**
+- Chosen takes → ffmpeg → `public/audio/<id>.flac` (mono where L = R, 44.1 kHz); SFX peak about −6 dBFS, music about −20 LUFS so effects sit on top. FLAC because it decodes sample-exact, so the loop has no encoder gap.
+- `public/audio/sounds.json`: id, file, prompt, seed, model, date — the record of how each sound was made.
+- README credit: sounds generated with Stable Audio 3 small (Stability AI Community License; free under US $1 M revenue, outputs owned by the user).
+
+**Playback (`src/audio/`):**
+- Web Audio: one `AudioContext`, decoded buffers, a music bus and an SFX bus; `playbackRate` ±5 % per hit so repeats do not sound identical.
+- `AudioContext.resume()` on the first "Нова битка" click (autoplay rules); nothing plays before it.
+- SFX fired from the GSAP timelines with `.call()` at the impact frame, so ×2 and "Пропусни" stay in sync; "Пропусни" stops pending SFX.
+- Music loops with `AudioBufferSourceNode.loop`, starts at the battle, fades out under the victory sting.
+- Mute: a Pixi button (speaker icon + accessible name "Звук: включен/изключен"), remembered in `localStorage`. Every sound has a visual counterpart (HIG: never sound alone).
+- **Checks:** FLAC decode in Chrome and Firefox (Playwright, both installed); loop seam — decoded length equals 12.8 s × rate; no `AudioContext` running before the first click; mute persists across reload; the guard test (no `setTimeout`) still passes. Safari cannot be tested here: note it in the README.
+
+## E4 — CI and live demo (X1, ~30–45 min)
+
+- `.github/workflows/ci.yml`: on push and pull request — `npm ci`, `npm test`, `npm run build`, Node 22.
+- `.github/workflows/pages.yml`: on push to `main` — build with `base: '/pokemon-battle/'` (Vite `base` from an env variable so local dev keeps `/`), upload with `actions/upload-pages-artifact`, deploy with `actions/deploy-pages`.
+- README: the demo link at the top, a CI badge.
+- **Owner only:** make the repo public (GitHub Pages on a private repo needs a paid plan), push, then Settings → Pages → Source: GitHub Actions. Until then the workflows can be committed and wait.
+- **Checks:** `npm ci && npm test && npm run build` locally with `VITE_BASE=/pokemon-battle/`, then `vite preview` at that base path and a screenshot; after the owner's push, the Actions run is green and the Pages URL loads (owner or next session).
+
+## E5 — README GIF (X8, ~15 min)
+
+- Record one full battle with Playwright video at 960 × 540, convert with ffmpeg (palette pass) to a GIF under 5 MB, or an MP4 linked from the README if the GIF is too large.
+- Stored in `docs/media/`, referenced from the README. Screenshots used for checks stay in `~/.cache/screenshots/pokemon/`, never in the repo.
+
+## Not picked (kept for later)
+
+| # | Extra | Note |
+|---|---|---|
+| X5 | Drawn arena + ground shadows | 30 min |
+| X6 | Battle log on the stage | 30 min; mirrors the aria-live text |
+| X7 | Pokémon cries from PokeAPI (`cries.latest`, OGG) | 20 min; Safari OGG decode unverified |
+| X9 | Animated Black/White GIF sprites via `pixi.js/gif` | 45 min; departs from `front_default`/`back_default`, so off by default |
+| X10 | Prefetch the next pair during a battle | 20 min |
