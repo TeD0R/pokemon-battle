@@ -6,7 +6,9 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 
 This section is the project's handover (working decision 2026-12-06: no separate HANDOVER file, so the repo stays lean for reviewers; reverse by moving it to `HANDOVER.md` or `docs/` before submission).
 
-- **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). No app code yet. Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
+- **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
+- **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
+- **Next:** owner review of `task/core`; then wave 5 (EXTRAS on `task/extras`).
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; nothing pushed.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -18,12 +20,12 @@ This section is the project's handover (working decision 2026-12-06: no separate
 
 | Wave | Unit | Who | Writes | Done when |
 |---|---|---|---|---|
-| 0 | `git switch -c task/core` from `main` | main thread | — | `git branch --show-current` prints `task/core` |
-| 1 | Step 1 scaffold | main thread | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.ts` stub, `.gitignore` | `npm test` runs (0 tests OK) and `npm run build` is clean |
-| 2a | Step 2 battle logic + guard tests | agent, `general-purpose`, haiku-5-5, medium | `src/battle/*`, `tests/battle.test.ts`, `tests/guards.test.ts` | every test listed in step 2 exists and passes; the all-immune pair terminates |
-| 2b | Step 3 API module | agent, `general-purpose`, haiku-5-5, medium | `src/api/*`, `tests/pokeapi.test.ts` | `pickTwoIds`, mapping, `displayName`, `pickSprites`, timeout and `res.ok` paths tested with a mocked `fetch` |
-| 3 | Steps 4–8 Pixi app, views, effects, controller | main thread (integration, screenshots, HIG) | `src/view/*`, `src/app/*`, `src/main.ts` | browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and the step 9 screenshot set |
-| 4 | Step 9 README, squash | main thread | `README.md` | README read-through; one squashed commit for the core |
+| 0 ✅ | `git switch -c task/core` from `main` | main thread | — | `git branch --show-current` prints `task/core` |
+| 1 ✅ | Step 1 scaffold | main thread | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.ts` stub, `.gitignore` | `npm test` runs (0 tests OK) and `npm run build` is clean |
+| 2a ✅ | Step 2 battle logic + guard tests | agent, `general-purpose`, haiku-5-5, medium | `src/battle/*`, `tests/battle.test.ts`, `tests/guards.test.ts` | every test listed in step 2 exists and passes; the all-immune pair terminates |
+| 2b ✅ | Step 3 API module | agent, `general-purpose`, haiku-5-5, medium | `src/api/*`, `tests/pokeapi.test.ts` | `pickTwoIds`, mapping, `displayName`, `pickSprites`, timeout and `res.ok` paths tested with a mocked `fetch` |
+| 3 ✅ | Steps 4–8 Pixi app, views, effects, controller | main thread (integration, screenshots, HIG) | `src/view/*`, `src/app/*`, `src/main.ts` | browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and the step 9 screenshot set |
+| 4 ✅ | Step 9 README, squash | main thread | `README.md` | README read-through; one squashed commit for the core |
 | 5 | EXTRAS E1–E5 on `task/extras` (branched from the squashed `task/core`) | main thread (E3 needs the owner's ears) | per EXTRAS.md | per EXTRAS.md checks |
 
 Waves 2a and 2b run in parallel after wave 1; they share no files.
@@ -116,6 +118,21 @@ tests/
 - Browser probes (Playwright + local Chrome) live in a gitignored `.local/` folder, not in the deliverable; the deliverable's tests are Vitest only.
 - Code, README and plan are in English; UI strings stay Bulgarian as the spec names them.
 
+Working decisions taken while building (2026-12-06; each keeps the plan's intent, reverse as noted):
+
+- `src/battle/types.ts` (the `Pokemon`/`Rng`/`TurnEvent` contract) was written in the main thread before waves 2a/2b, so the two agents shared one shape. Reverse: n/a.
+- `antialias: true` instead of the plan's `false`: with `false` the rounded buttons and HP bars had jagged edges; sprites stay crisp through `nearest` either way (screenshots). Reverse: set `false` if pixel art ever looks soft.
+- Accessibility layer also gets `deactivateOnMouseMove: false`: Pixi's default removes the shadow buttons on any mouse move, which would hide them from screen readers again (read in `AccessibilitySystem.mjs`).
+- Disabled buttons set `aria-disabled="true"` on Pixi's shadow `<button>` instead of a "недостъпно" hint; screen readers then say "unavailable" in their own language and the name stays clean. Pixi sets name and title only when it creates the element, so `Button.ts` re-syncs them (and on pooled-element reuse). Reverse: put the hint back in `syncA11y`.
+- Type-effect words are Bulgarian ("Много ефективно!", "Не е много ефективно…", "Без ефект…") instead of the plan's English, to keep one UI language.
+- Button order: "Скорост ×1", "Пропусни", "Нова битка" (primary action trailing, HIG); on a phone the primary wraps to its own row at the bottom.
+- "Опитай пак" lives in the screen-space status panel (prominent); in the error state two prominent buttons show, which HIG allows (one or two).
+- The winner line sits at the top of the battlefield with no panel behind it (a panel hid the winner's name on short screens); loader, idle hint and error stay centred on a panel.
+- Name and HP block are placed above each sprite's first opaque pixel row (`spriteBounds.ts`), not above the 96 × 96 box: sprites have very different transparent padding.
+- Portrait world: sprite scale 3.2 and world text ×1.15, so HP numbers render at ≈ 15 px on a 390 px phone.
+- The damage number starts at the defender's head (first opaque row), not mid-body, so it reads as „над него“ for tall sprites too; the crit and type words sit below it (2026-12-06, requirement check).
+- Dev flags: `?fail=N` fails the first N requests (so "Опитай пак" can be seen recovering), `?seed=N` added for repeatable battles; all flags only under `import.meta.env.DEV`.
+
 ## Extras
 
 Optional extras chosen by the owner (2026-12-06) live in [EXTRAS.md](EXTRAS.md). They start only after steps 1–9 are done.
@@ -176,17 +193,70 @@ Optional extras chosen by the owner (2026-12-06) live in [EXTRAS.md](EXTRAS.md).
 | H8 | 200 % text | Accepted limitation: canvas text does not follow the browser's text-size setting; browser zoom scales the whole scene. Screenshot at 200 % zoom at step 9 checks for clipping. |
 | H9 | Light / dark | **Found, fixed** (in plan, step 4): prototype hard-codes a dark stage → tokens for both, follow `prefers-color-scheme`. |
 
+## Build results — 2026-12-06
+
+Browser: headless Chrome via `playwright-core` 1.65.2, dev server, scripts in `.local/probe/` (`states.mjs`, `probes.mjs`, `extras.mjs`). Screenshots in `~/.cache/screenshots/pokemon/`.
+
+| Check | Result |
+|---|---|
+| Unit tests | 88 of 88 pass (battle 33, guards 3, API 23, theme 24, layout 5) |
+| `npm run build` | clean (tsc 0 errors, Vite build OK) |
+| Screenshot set | 1280 × 720 and 390 × 844, light and dark: idle, loading, mid-battle, crit, HP sliver (3 %), winner, error (`*-idle.png` … `*-error.png`); 200 % zoom (`zoom200-640x360-*.png`); reduced-motion crit, `?forceMirror`, live switch to dark, rotation mid-battle |
+| Cleanup (req. 7) | idle baseline 23 stage nodes, 0 GSAP children; after each of 3 battles: 41 nodes, 1 scene, 0 GSAP children, 0 leftover effect objects (constant, no growth) |
+| "Пропусни" | done 1.04 s after the press in 3 of 3 battles; HP bars equal the simulated final HP in 3 of 3 |
+| ×2 (F2) | ×1 turn 1633 ms (timeline 1.63 s); ×2 turn 817 ms in 2 battles; 23 toggles at random moments mid-battle: turn gaps 1067–1634 ms, no stall, no skipped pause |
+| Accessibility tree | before any Tab: `heading "Pokémon Battle"`, status paragraph, `button "Скорост ×1"`, `button "Пропусни" [disabled]`, `button "Нова битка"`; error state adds `button "Опитай пак"` |
+| Keyboard | focus "Нова битка" + Enter starts a battle; focus stays on the button (label "Зареждане…"); one visible focus ring (screenshot `1280x720-light-focus.png`) |
+| Retry | `?fail=1`: error shown; "Опитай пак" sent 1 new API request (the failed one), the cached one was not refetched; battle started |
+| Reduced motion | crit: scene root offset stayed 0 px (flash, no shake) |
+| Mirror fallback | `?forceMirror`: left sprite `scale.x = -2.75`, faces right |
+| Rotation | mid-battle: layout stays landscape (rescale only); next battle picks portrait |
+| Console | 0 errors except the expected logged `PokeApiError` under `?fail` and Chrome's GL "ReadPixels" warnings caused by screenshots |
+
+## Requirement check — 2026-12-06 (before push)
+
+Owner asked to verify every requirement of the task file before pushing. Browser checks: `.local/probe/requirements.mjs`, 21 of 21 pass (headless Chrome, dev server). Plus a fresh `git clone` of `task/core`: `npm i` (0 vulnerabilities), `npm test` 88 of 88, `npm run build` clean.
+
+| Task item | Check | Result |
+|---|---|---|
+| Nothing loads before „Нова битка“ | API requests before the click | 0 |
+| 1 Two distinct ids 1–151 | unit tests (1 000 seeded runs) + browser ids | pass (e.g. 78, 81) |
+| 1 Parallel requests (`Promise.all`) | browser: second request started before the first finished (responses held 600 ms) | pass; `Promise.all` in `fetchPair` |
+| 1 Loader while loading | state `loading`, spinner + "Зареждане…" visible | pass |
+| 2 Network error → message + „Опитай пак“, no freeze | offline, never-answering API (timeout after 8.0 s), HTTP 503, sprite host down: each shows its message and the retry button; the speed toggle still worked while loading; „Опитай пак“ recovered in 4 of 4 | pass |
+| 3 `Assets.load`, left `back_default`, right `front_default`, nearest | sprite textures equal `Assets.get(url)`; left scale.x > 0 (back sprite), `source.scaleMode` = `nearest` for both; mirror fallback via `?forceMirror` (scale.x −2.75) | pass |
+| 4 Name + HP bar (Graphics) above each | name text present, info block ends above the sprite's first opaque row, bar is `Graphics` | pass |
+| 4 Smooth GSAP shrink, green → yellow → red | 30 distinct HP values during one hit; colour bands unit-tested; red and green in screenshots | pass |
+| 5 Enter from the sides | at battle start left x = −120 (home 215), right x = 960 (home 585) | pass |
+| 5 Attack: jump to the opponent and back (timeline) | attacker moved 151 px, ended at 0,0 | pass |
+| 5 Hit: blink + damage number above | defender alpha down to 0.19; number at the defender's head (within 60 px of its top) | pass (number moved to the head this round) |
+| 5 Crit: something stronger | "Критичен удар!" word, number ≥ 40 px, scene shake 11.9 px, back to 0,0 (flash under reduced motion) | pass |
+| 5 Faint + „X печели!“ | loser alpha 0, dropped 70 px; panel and live region read "Rapidash печели!" | pass |
+| 6 async/await, no nested callbacks, no `setTimeout` | guard test; `grep` finds no ticker/rAF/timers/CSS animation in `src/` | pass |
+| 7 „Нова битка“ locked during battle | real mouse click mid-battle: generation and state unchanged, `aria-disabled="true"` | pass |
+| 7 New battle destroys objects, kills tweens | old scene root and sprites `destroyed`, 0 tweens on old targets, old root gone from the world | pass |
+| 8 Logic testable without Pixi | Vitest in Node; guard test: no pixi/gsap under `src/battle` | pass |
+| Bonus ×2, „Пропусни“ | see "Build results" | pass |
+| Bonus cache | refetching a loaded id sends 0 requests | pass |
+| Deliverable | README: `npm i`, `npm run dev`, 5-sentence structure; dependencies only `pixi.js` and `gsap` (dev: Vite, TypeScript, Vitest, @types/node) | pass |
+
 ## Findings register
 
 | id | date | finding | status |
 |---|---|---|---|
 | F1 | 2026-12-06 | DOM buttons vs "всичко се рисува с PixiJS" — owner decision | closed 2026-12-06: Pixi buttons |
-| F2 | 2026-12-06 | GSAP `globalTimeline.timeScale` change + tween created in the same tick → wrong durations (D1); confirm the real ×2 button is unaffected | open, check at step 8 |
+| F2 | 2026-12-06 | GSAP `globalTimeline.timeScale` change + tween created in the same tick → wrong durations (D1); confirm the real ×2 button is unaffected | closed 2026-12-06: probe, see "Build results" (×2 = 817 ms, 23 random toggles, no stall) |
 | F3 | 2026-12-06 | Vite 8 / Vitest 5 on Node 26 | closed 2026-12-06 (D5) |
-| F4 | 2026-12-06 | Type multiplier after `max(1, …)` → 78 endless battles (D2) | fixed in plan; test at step 2 |
-| F5 | 2026-12-06 | Non-integer world scale can make pixel art uneven | accepted; screenshot at step 9 |
-| F6 | 2026-12-06 | White on system blue fails 4.5 : 1; light-theme HP colours fail 3 : 1 (H1) | fixed in plan; contrast test at step 4 |
-| F7 | 2026-12-06 | World-scaled text ≈ 7 px and buttons ≈ 21 px on a 390 px phone (H2) | fixed in plan; screenshot at step 9 |
-| F8 | 2026-12-06 | Canvas exposes nothing to screen readers until Tab (H3) | fixed in plan; `ariaSnapshot` at step 9 |
-| F9 | 2026-12-06 | Canvas text ignores the browser text-size setting (H8) | accepted limitation; zoom screenshot at step 9 |
+| F4 | 2026-12-06 | Type multiplier after `max(1, …)` → 78 endless battles (D2) | closed 2026-12-06: `calcDamage` + tests (normal vs ghost terminates) |
+| F5 | 2026-12-06 | Non-integer world scale can make pixel art uneven | accepted; screenshots at scale 1.42 and 0.87 show no visible artefacts |
+| F6 | 2026-12-06 | White on system blue fails 4.5 : 1; light-theme HP colours fail 3 : 1 (H1) | closed 2026-12-06: `tests/theme.test.ts`, 22 pairs pass |
+| F7 | 2026-12-06 | World-scaled text ≈ 7 px and buttons ≈ 21 px on a 390 px phone (H2) | closed 2026-12-06: portrait world (scale 0.87, text ×1.15 → HP ≈ 15 px), buttons 44 px in screen space |
+| F8 | 2026-12-06 | Canvas exposes nothing to screen readers until Tab (H3) | closed 2026-12-06: `ariaSnapshot` lists the buttons before any Tab |
+| F9 | 2026-12-06 | Canvas text ignores the browser text-size setting (H8) | accepted limitation; 200 % zoom screenshot: no clipping or overlap, but world text does not grow (the world is height-limited at 640 × 360 CSS px) |
 | F10 | 2026-12-06 | tvai (`/mnt/Storage/tonverk-ai`): the Hugging Face token gets 401 on `stabilityai/stable-audio-3-small-sfx`; generation works only with `HF_HUB_OFFLINE=1` from the cached models | open, owner: `uvx hf auth login` before any new model download; not recorded in tvai's own files (other project) |
+| F11 | 2026-12-06 | Tall sprites (Rapidash) covered their own name and HP numbers | fixed 2026-12-06: `spriteBounds.ts` |
+| F12 | 2026-12-06 | Browser drew a second focus ring on Pixi's shadow `<button>` | fixed 2026-12-06: `Button.syncA11y` sets `outline: none` (canvas ring stays) |
+| F13 | 2026-12-06 | Pixi's `deactivateOnMouseMove` default removes the accessible buttons on any mouse move | fixed 2026-12-06: `deactivateOnMouseMove: false` |
+| F14 | 2026-12-06 | "Опитай пак" comes last in Tab order (Pixi appends shadow elements in first-seen order, after the controls bar) | fixed 2026-12-06: `tabFirst` puts its shadow element first; on error, focus moves to it only when focus was already on one of the buttons (keyboard / screen reader), not for mouse users. Probe: Tab order `Опитай пак, Скорост ×1, Пропусни, Нова битка`; Enter retried |
+| F15 | 2026-12-06 | During an attack the jumping sprite passes over its own name and HP block for ≈ 0.3 s | accepted (motion is brief; info is drawn on top) |
+| F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
