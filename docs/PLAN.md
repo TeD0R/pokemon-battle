@@ -8,7 +8,8 @@ This section is the project's handover (working decision 2026-12-06: no separate
 
 - **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
 - **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
-- **Next:** owner review of `task/core`; then wave 5 (EXTRAS on `task/extras`).
+- **Done (2026-12-06, owner request "tidy up, add docker compose + makefile, easy onboarding on Windows, macOS and Linux"):** `task/core` `dc784c7` pushed by the owner's request; on top of it one commit: plan docs moved to `docs/`, dead code removed, `Dockerfile` + `compose.yaml` + `Makefile` + `.nvmrc` + `.gitattributes` + `.editorconfig` + `.github/workflows/ci.yml`, README "Run" section for the three platforms. Checks: "Onboarding checks — 2026-12-06" below. That commit is not pushed.
+- **Next:** owner pushes the onboarding commit and runs the CI workflow once (Windows and macOS are only checked there, F18); then wave 5 (EXTRAS on `task/extras`, see `docs/EXTRAS.md`).
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; nothing pushed.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -131,6 +132,12 @@ Working decisions taken while building (2026-12-06; each keeps the plan's intent
 - Name and HP block are placed above each sprite's first opaque pixel row (`spriteBounds.ts`), not above the 96 × 96 box: sprites have very different transparent padding.
 - Portrait world: sprite scale 3.2 and world text ×1.15, so HP numbers render at ≈ 15 px on a 390 px phone.
 - The damage number starts at the defender's head (first opaque row), not mid-body, so it reads as „над него“ for tall sprites too; the crit and type words sit below it (2026-12-06, requirement check).
+- Planning docs (`PLAN.md`, `EXTRAS.md`, the task file) moved to `docs/` (2026-12-06, owner asked to tidy up; this section planned it "before submission"). The README links them. Reverse: `git mv docs/*.md .`.
+- Dead code removed (2026-12-06): `src/battle/index.ts` (barrel nobody imported), the default `pokeApi` instance (main builds its own), `Button.setKind` (never called).
+- Docker (2026-12-06): `node:24-slim` (Debian, glibc) rather than Alpine, so the native packages match the lockfile's `-gnu` builds; the dev container keeps `node_modules` in an anonymous volume and reinstalls when the `package-lock.json` hash differs (stale-volume case); `VITE_POLL_WATCH=1` makes Vite poll, because file events from Windows (NTFS) or macOS hosts do not always reach a container; host ports overridable with `DEV_PORT` / `WEB_PORT`; production image is the static build on `nginx:stable-alpine`. Reverse: drop polling if it costs too much CPU on a host where events work.
+- Makefile (2026-12-06): every target is one npm or `docker compose` command, so make stays optional; on Windows it switches to `cmd.exe` (resolves `npm.cmd`); help text avoids quotes and parentheses so it prints the same in `sh` and `cmd`; `make clean` removes only `dist/` (F17).
+- CI (2026-12-06) runs on pull requests and on demand only, not on every push: macOS and Windows runners use more of a private repo's Actions minutes. Reverse: add `push:` to the triggers.
+- `.nvmrc` = 24 (current LTS; the engines floor stays 22.12), `.gitattributes` forces LF so Windows checkouts keep the Makefile, Dockerfile and shell lines working.
 - Dev flags: `?fail=N` fails the first N requests (so "Опитай пак" can be seen recovering), `?seed=N` added for repeatable battles; all flags only under `import.meta.env.DEV`.
 
 ## Extras
@@ -240,6 +247,20 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | Bonus cache | refetching a loaded id sends 0 requests | pass |
 | Deliverable | README: `npm i`, `npm run dev`, 5-sentence structure; dependencies only `pixi.js` and `gsap` (dev: Vite, TypeScript, Vitest, @types/node) | pass |
 
+## Onboarding checks — 2026-12-06
+
+| Check | Result |
+|---|---|
+| `make help`, `make check`, `make build` + `make clean`; `make -n` for the Docker targets | ran on Linux: help prints, check = 88 tests, clean removed `dist/`; dry-run shows the expected `docker compose` commands |
+| `docker compose up --build dev` (`DEV_PORT=5180`, owner's own server held 5173) | page 200, pre-bundled `pixi.js` 200; browser battle started; editing a host file reloaded the page in 171 ms (`page reload src/view/fonts.ts`) |
+| Stale `node_modules` volume (hash overwritten, container restarted) | `npm install` ran ("up to date"), hash restored, dev server started |
+| `docker compose run --rm dev npm test` / `npm run check`; `make docker-test` | 88 of 88 each |
+| `docker compose --profile prod up --build web` (`WEB_PORT=8081`) | 200; keyboard-only battle to "Hitmonlee печели!", 0 console errors, dev handle not exposed; the CI title grep passes |
+| linux/arm64 image (Apple Silicon) via buildx emulation, `--target build` | `npm ci`, 88 of 88 tests, build OK |
+| Node 22.12 (`docker build --build-arg NODE_VERSION=22.12 --target build`) | `npm ci`, 88 of 88 tests, build OK |
+| Lockfile has native packages for every platform | rolldown, lightningcss and TypeScript 7 bindings for win32 x64/arm64, darwin x64/arm64, linux gnu/musl x64/arm64 |
+| CI workflow | static only: valid YAML, 2 triggers, 4 Node jobs + 1 Docker job; `actionlint` (Docker image) was blocked by auto mode; not run on GitHub (needs a push) |
+
 ## Findings register
 
 | id | date | finding | status |
@@ -260,3 +281,5 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | F14 | 2026-12-06 | "Опитай пак" comes last in Tab order (Pixi appends shadow elements in first-seen order, after the controls bar) | fixed 2026-12-06: `tabFirst` puts its shadow element first; on error, focus moves to it only when focus was already on one of the buttons (keyboard / screen reader), not for mouse users. Probe: Tab order `Опитай пак, Скорост ×1, Пропусни, Нова битка`; Enter retried |
 | F15 | 2026-12-06 | During an attack the jumping sprite passes over its own name and HP block for ≈ 0.3 s | accepted (motion is brief; info is drawn on top) |
 | F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
+| F17 | 2026-12-06 | `make clean` also deleted `node_modules/.vite`; running it while a dev server runs breaks that server (its pre-bundled deps answer 504). Happened to the owner's dev server on 5173 during testing | fixed 2026-12-06: `clean` removes only `dist/`. The owner's running server needs a restart |
+| F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | open, owner: push and run the CI workflow once (`gh workflow run ci.yml --ref task/core`) |

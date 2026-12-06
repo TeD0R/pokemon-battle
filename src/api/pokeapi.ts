@@ -199,5 +199,3 @@ export function createPokeApi(opts: PokeApiOptions = {}): PokeApi {
 function isTimeoutError(err: unknown): boolean {
   return isRecord(err) && err.name === 'TimeoutError';
 }
-
-export const pokeApi = createPokeApi();

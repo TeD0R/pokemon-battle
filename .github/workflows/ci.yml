@@ -1,0 +1,50 @@
+name: CI
+
+# Checks that onboarding works on Windows, macOS and Linux, with Node and with Docker.
+# Runs on pull requests and on demand (Actions tab, or `gh workflow run ci.yml --ref <branch>`),
+# not on every push: macOS and Windows runners use more of a private repo's minutes.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  node:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: "24" }
+          - { os: windows-latest, node: "24" }
+          - { os: macos-latest, node: "24" }
+          # the oldest Node the README promises
+          - { os: ubuntu-latest, node: "22.12" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Install GNU make (Windows)
+        if: runner.os == 'Windows'
+        run: choco install make --no-progress -y
+      - run: make check
+      - run: make clean
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose --profile prod build
+      - run: docker compose run --rm dev npm test
+      - name: Production image serves the app
+        run: |
+          docker compose --profile prod up -d web
+          sleep 2
+          curl -fsS http://localhost:8080/ | grep -q '<title>Pokémon Battle</title>'
+      - if: always()
+        run: docker compose --profile prod down --volumes

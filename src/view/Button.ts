@@ -36,7 +36,7 @@ export class Button extends Container {
   private readonly ring = new Graphics();
   private readonly text: Text;
   private readonly onPressCb: () => void;
-  private kind: ButtonKind;
+  private readonly kind: ButtonKind;
   private theme: Theme;
   private labelText: string;
   private enabledFlag = true;
@@ -145,11 +145,6 @@ export class Button extends Container {
   requestFocus(): void {
     this.focusPending = true;
     this.syncA11y();
-  }
-
-  setKind(kind: ButtonKind): void {
-    this.kind = kind;
-    this.redraw();
   }
 
   applyTheme(theme: Theme): void {

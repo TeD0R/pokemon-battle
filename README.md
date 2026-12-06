@@ -4,7 +4,11 @@ Press **„Нова битка“** and two random Pokémon (ids 1–151, from [
 
 ## Run
 
-Requires Node **22.12 or newer** (Vite 8 and Vitest 5 need it).
+Pick one of the three ways below. The commands are the same in PowerShell (Windows), Terminal (macOS) and any Linux shell.
+
+### With Node (fastest)
+
+Install Node **22.12 or newer** (Vite 8 and Vitest 5 need it): the installer from [nodejs.org](https://nodejs.org/), or a version manager that reads `.nvmrc` (`nvm use`, `fnm use`).
 
 ```sh
 npm i
@@ -12,6 +16,29 @@ npm run dev      # http://localhost:5173
 npm test         # unit tests (Vitest, plain Node, no browser)
 npm run build    # type-check + production build into dist/
 ```
+
+### With Docker only (no Node on your machine)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS, or Docker Engine with the Compose plugin on Linux.
+
+```sh
+docker compose up --build                       # dev server with live reload: http://localhost:5173
+docker compose run --rm dev npm test            # unit tests
+docker compose --profile prod up --build web    # production build behind nginx: http://localhost:8080
+docker compose --profile prod down              # stop
+```
+
+Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up` (PowerShell: `$env:DEV_PORT=5174; docker compose up`). The container keeps its own Linux `node_modules`, so it never clashes with one installed on the host.
+
+### With make (shortcuts for the commands above)
+
+`make` lists the targets. macOS and Linux have GNU make; on Windows install it with `winget install ezwinports.make`, or use Git Bash or WSL.
+
+| Target | Runs |
+|---|---|
+| `make install`, `make dev`, `make test`, `make check`, `make build`, `make preview` | the npm scripts (`check` = type-check + tests) |
+| `make clean` | removes `dist/` |
+| `make up`, `make docker-test`, `make prod`, `make down`, `make reset` | the Docker Compose commands (`reset` also removes the volume and local images) |
 
 ## Structure
 
@@ -40,6 +67,10 @@ npm run build    # type-check + production build into dist/
 - **Light and dark** follow the system setting; a unit test checks the contrast of every colour pair. Under *reduce motion* a crit flashes instead of shaking the scene.
 - Textures stay in Pixi's cache between battles; only display objects are destroyed.
 - Spine was skipped: it needs its own runtime and assets, which did not fit the time box.
+
+## Docs
+
+[docs/Zadacha_Frontend_Pokemon_Battle.md](docs/Zadacha_Frontend_Pokemon_Battle.md) is the task. [docs/PLAN.md](docs/PLAN.md) holds the plan, the decisions, the browser checks behind them and the findings register; [docs/EXTRAS.md](docs/EXTRAS.md) lists optional extras.
 
 ## Dev flags
 

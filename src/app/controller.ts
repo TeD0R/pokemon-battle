@@ -80,7 +80,7 @@ export class BattleController {
 
   /**
    * ×1 / ×2. The time scale changes only here, in the button handler, never in the
-   * same tick as creating a tween (see PLAN.md finding F2).
+   * same tick as creating a tween (see docs/PLAN.md, finding F2).
    */
   toggleSpeed(): void {
     this.fast = !this.fast;
