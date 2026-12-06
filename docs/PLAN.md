@@ -9,7 +9,8 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
 - **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
 - **Done (2026-12-06, owner request "tidy up, add docker compose + makefile, easy onboarding on Windows, macOS and Linux"):** `task/core` `dc784c7` pushed by the owner's request; on top of it one commit: plan docs moved to `docs/`, dead code removed, `Dockerfile` + `compose.yaml` + `Makefile` + `.nvmrc` + `.gitattributes` + `.editorconfig` + `.github/workflows/ci.yml`, README "Run" section for the three platforms. Checks: "Onboarding checks — 2026-12-06" below. That commit is not pushed.
-- **Next:** owner pushes the onboarding commit and runs the CI workflow once (Windows and macOS are only checked there, F18); then wave 5 (EXTRAS on `task/extras`, see `docs/EXTRAS.md`).
+- **Done:** onboarding commit `12045cf` pushed; PR #1 (`task/core` → `main`) opened only to run CI, all 5 jobs green. Not merged.
+- **Next:** wave 5 (EXTRAS on `task/extras`, see `docs/EXTRAS.md`). Merging PR #1 is the owner's call.
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; nothing pushed.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -259,7 +260,7 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | linux/arm64 image (Apple Silicon) via buildx emulation, `--target build` | `npm ci`, 88 of 88 tests, build OK |
 | Node 22.12 (`docker build --build-arg NODE_VERSION=22.12 --target build`) | `npm ci`, 88 of 88 tests, build OK |
 | Lockfile has native packages for every platform | rolldown, lightningcss and TypeScript 7 bindings for win32 x64/arm64, darwin x64/arm64, linux gnu/musl x64/arm64 |
-| CI workflow | static only: valid YAML, 2 triggers, 4 Node jobs + 1 Docker job; `actionlint` (Docker image) was blocked by auto mode; not run on GitHub (needs a push) |
+| CI workflow | ran on GitHub via PR #1 (manual runs need the workflow on `main`): run 47704373837, 5 of 5 jobs green — Node 24 on Windows (47 s), macOS (13 s), Ubuntu (25 s), Node 22.12 on Ubuntu (18 s), Docker images + tests + nginx title check (47 s) |
 
 ## Findings register
 
@@ -282,4 +283,4 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | F15 | 2026-12-06 | During an attack the jumping sprite passes over its own name and HP block for ≈ 0.3 s | accepted (motion is brief; info is drawn on top) |
 | F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
 | F17 | 2026-12-06 | `make clean` also deleted `node_modules/.vite`; running it while a dev server runs breaks that server (its pre-bundled deps answer 504). Happened to the owner's dev server on 5173 during testing | fixed 2026-12-06: `clean` removes only `dist/`. The owner's running server needs a restart |
-| F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | open, owner: push and run the CI workflow once (`gh workflow run ci.yml --ref task/core`) |
+| F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | closed 2026-12-06 for npm and make: CI run 47704373837 (PR #1) green on windows-latest, macos-latest and ubuntu (Node 24 and 22.12): `npm ci`, `npm run check` and `make check` 88 of 88, build, `make clean`. Still not run: Docker Desktop on a Windows or macOS host (live-reload polling) |
