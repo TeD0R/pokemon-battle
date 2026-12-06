@@ -78,6 +78,8 @@ async function main(): Promise<void> {
     // and stay there when the mouse moves.
     accessibilityOptions: { enabledByDefault: true, deactivateOnMouseMove: false },
   });
+  // The theme may have changed while init ran (see applyTheme).
+  app.renderer.background.color = theme.background;
   app.canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(app.canvas);
 
@@ -127,6 +129,13 @@ async function main(): Promise<void> {
   function relayout(): void {
     const w = app.screen.width;
     const h = app.screen.height;
+    // Browser zoom or a move to another display changes devicePixelRatio after init.
+    // Resizing at the new resolution emits 'resize', which runs this function again.
+    const dpr = window.devicePixelRatio || 1;
+    if (app.renderer.resolution !== dpr) {
+      app.renderer.resize(w, h, dpr);
+      return;
+    }
     const insets = readInsets();
     const barTop = bar.layout(w, h, insets);
     // The layout (landscape / portrait) changes only between battles; mid-battle it only rescales.
@@ -147,6 +156,9 @@ async function main(): Promise<void> {
   }
 
   function applyTheme(): void {
+    // A switch while `app.init()` is still running: the renderer does not exist yet, and
+    // the background is set from the current theme right after init.
+    if (!app.renderer) return;
     app.renderer.background.color = theme.background;
     for (const b of [newBattle, speed, skip]) b.applyTheme(theme);
     status.applyTheme(theme);
@@ -172,6 +184,18 @@ async function main(): Promise<void> {
   });
 
   app.renderer.on('resize', relayout);
+  // A display move can change devicePixelRatio without a window resize event.
+  const watchPixelRatio = (): void => {
+    matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener(
+      'change',
+      () => {
+        relayout();
+        watchPixelRatio();
+      },
+      { once: true },
+    );
+  };
+  watchPixelRatio();
   relayout();
   announce('Натиснете „Нова битка“, за да започне битка.');
 

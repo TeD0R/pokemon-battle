@@ -23,10 +23,11 @@ export function typeMultiplier(attackerTypes: string[], defenderTypes: string[])
   if (attackerTypes.length === 0) return 1;
   let best = -Infinity;
   for (const atk of attackerTypes) {
-    const row = TYPE_CHART[atk];
+    // Own keys only: an inherited name such as "constructor" is an unknown type (×1).
+    const row = Object.hasOwn(TYPE_CHART, atk) ? TYPE_CHART[atk] : undefined;
     let m = 1;
     for (const def of defenderTypes) {
-      m *= row?.[def] ?? 1;
+      m *= (row && Object.hasOwn(row, def) ? row[def] : undefined) ?? 1;
     }
     if (m > best) best = m;
   }
@@ -36,6 +37,9 @@ export function typeMultiplier(attackerTypes: string[], defenderTypes: string[])
 /**
  * Damage roll. RNG order is fixed: variance (floor(rng() * 10), 0..9), then crit (rng() < 0.1).
  * The multiplier goes before max(1, …); a crit doubles after that, so a crit is always ≥ 2.
+ * An immune hit (mult 0) therefore still deals 1: the task's formula has a floor of 1, and
+ * that floor is what guarantees every battle ends (two mutually immune fighters would
+ * otherwise never finish). The UI calls such a hit "Почти без ефект…", not "no effect".
  */
 export function calcDamage(
   attacker: Pokemon,

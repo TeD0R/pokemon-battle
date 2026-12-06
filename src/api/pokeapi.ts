@@ -50,7 +50,8 @@ const capitalise = (s: string): string =>
 
 /** API name → display name. Special cases first, then capitalise (each hyphen part). */
 export function displayName(apiName: string): string {
-  const special = SPECIAL_NAMES[apiName];
+  // Own keys only, so an inherited name such as "constructor" is not taken as special.
+  const special = Object.hasOwn(SPECIAL_NAMES, apiName) ? SPECIAL_NAMES[apiName] : undefined;
   if (special !== undefined) return special;
   return apiName.split('-').map(capitalise).join(' ');
 }
@@ -115,7 +116,8 @@ export function mapPokemon(json: unknown): Pokemon {
     defense: base.defense as number,
     speed: base.speed as number,
     front,
-    back: typeof back === 'string' ? back : null,
+    // An empty string is no URL: treat it like a missing back sprite (mirrored front instead).
+    back: typeof back === 'string' && back.length > 0 ? back : null,
     types: typed.map((t) => t.name),
   };
 }

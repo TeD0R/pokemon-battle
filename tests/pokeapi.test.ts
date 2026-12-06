@@ -96,6 +96,11 @@ describe('displayName', () => {
   it('capitalises each part of a generic hyphenated name and joins with a space', () => {
     expect(displayName('ho-oh')).toBe('Ho Oh');
   });
+
+  it('ignores inherited object keys such as constructor', () => {
+    expect(displayName('constructor')).toBe('Constructor');
+    expect(displayName('to-string')).toBe('To String');
+  });
 });
 
 describe('mapPokemon', () => {
@@ -112,6 +117,14 @@ describe('mapPokemon', () => {
       back: pikachuJson.sprites.back_default,
       types: ['electric'],
     });
+  });
+
+  it('treats an empty back_default like a missing one', () => {
+    const json = PIKACHU() as { sprites: { back_default: unknown } };
+    json.sprites.back_default = '';
+    const p = mapPokemon(json);
+    expect(p.back).toBeNull();
+    expect(pickSprites(p)).toMatchObject({ left: p.front, mirrored: true });
   });
 
   it('keeps the mr-mime fixture types in slot order', () => {

@@ -51,6 +51,15 @@ describe('typeChart sanity', () => {
       for (const m of Object.values(row)) expect([0, 0.5, 2]).toContain(m);
     }
     expect(ALL_TYPES).toHaveLength(18);
+    expect(Object.keys(TYPE_CHART).sort()).toEqual([...ALL_TYPES].sort());
+    for (const row of Object.values(TYPE_CHART)) {
+      for (const def of Object.keys(row)) expect(ALL_TYPES).toContain(def);
+    }
+  });
+
+  it('ignores inherited object keys as type names', () => {
+    expect(typeMultiplier(['constructor'], ['ghost'])).toBe(1);
+    expect(typeMultiplier(['normal'], ['constructor'])).toBe(1);
   });
 });
 
@@ -116,7 +125,8 @@ describe('multiplier applied before max(1, …)', () => {
     expect(calcDamage(mon({ attack: 1 }), mon({ defense: 0 }), seq(0, 0.5), 0.5).damage).toBe(1);
   });
 
-  it('mult 0 → 1', () => {
+  // The task's floor of 1 also applies to an immune hit; it keeps every battle finite.
+  it('mult 0 (immune) → still 1', () => {
     expect(calcDamage(mon({ attack: 50 }), mon({ defense: 0 }), seq(0, 0.5), 0).damage).toBe(1);
   });
 

@@ -58,14 +58,8 @@ export class StatusLayer extends Container {
     this.visible = mode.kind !== 'hidden';
     this.spinner.visible = mode.kind === 'loading';
     this.retry.visible = mode.kind === 'error';
+    this.restyle();
 
-    const style = this.message.style;
-    style.fontSize = mode.kind === 'winner' ? 30 : 17;
-    style.fontWeight = mode.kind === 'winner' ? '800' : '500';
-    style.fill = mode.kind === 'error' ? this.theme.error : mode.kind === 'idle' ? this.theme.textSecondary : this.theme.text;
-    // The winner line has no panel (it would hide the name below it on short screens);
-    // an outline in the background colour keeps it legible over a sprite instead.
-    style.stroke = mode.kind === 'winner' ? { color: this.theme.background, width: 6, join: 'round' } : { width: 0 };
     switch (mode.kind) {
       case 'idle':
         this.message.text = 'Натиснете „Нова битка“, за да започне битка.';
@@ -97,10 +91,27 @@ export class StatusLayer extends Container {
     this.relayout();
   }
 
+  /**
+   * New colours only. Unlike show(), it does not move focus to "Опитай пак" or replay the
+   * winner fade-in, so a system appearance switch changes nothing but the colours.
+   */
   applyTheme(theme: Theme): void {
     this.theme = theme;
     this.retry.applyTheme(theme);
-    this.show(this.mode);
+    this.restyle();
+    this.relayout();
+  }
+
+  /** Text style for the current mode and theme. */
+  private restyle(): void {
+    const kind = this.mode.kind;
+    const style = this.message.style;
+    style.fontSize = kind === 'winner' ? 30 : 17;
+    style.fontWeight = kind === 'winner' ? '800' : '500';
+    style.fill = kind === 'error' ? this.theme.error : kind === 'idle' ? this.theme.textSecondary : this.theme.text;
+    // The winner line has no panel (it would hide the name below it on short screens);
+    // an outline in the background colour keeps it legible over a sprite instead.
+    style.stroke = kind === 'winner' ? { color: this.theme.background, width: 6, join: 'round' } : { width: 0 };
   }
 
   private relayout(): void {

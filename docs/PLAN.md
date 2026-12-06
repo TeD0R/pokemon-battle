@@ -10,8 +10,9 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
 - **Done (2026-12-06, owner request "tidy up, add docker compose + makefile, easy onboarding on Windows, macOS and Linux"):** `task/core` `dc784c7` pushed by the owner's request; on top of it one commit: plan docs moved to `docs/`, dead code removed, `Dockerfile` + `compose.yaml` + `Makefile` + `.nvmrc` + `.gitattributes` + `.editorconfig` + `.github/workflows/ci.yml`, README "Run" section for the three platforms. Checks: "Onboarding checks — 2026-12-06" below. That commit is not pushed.
 - **Done:** onboarding commit `12045cf` pushed; PR #1 (`task/core` → `main`) opened only to run CI, all 5 jobs green. Not merged.
+- **Done (2026-12-07, owner request "fix findings in #1"):** the three review comments on PR #1 (F19–F31 below) fixed in one local commit on `task/core`, not pushed. Checks: "PR #1 review fixes — 2026-12-07" below. CI has not run on it yet (needs a push).
 - **Next:** wave 5 (EXTRAS on `task/extras`, see `docs/EXTRAS.md`). Merging PR #1 is the owner's call.
-- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; nothing pushed.
+- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
   - `main`: the plan documents only (as now). Nothing is merged into it until the owner says so for that merge.
@@ -126,7 +127,8 @@ Working decisions taken while building (2026-12-06; each keeps the plan's intent
 - `antialias: true` instead of the plan's `false`: with `false` the rounded buttons and HP bars had jagged edges; sprites stay crisp through `nearest` either way (screenshots). Reverse: set `false` if pixel art ever looks soft.
 - Accessibility layer also gets `deactivateOnMouseMove: false`: Pixi's default removes the shadow buttons on any mouse move, which would hide them from screen readers again (read in `AccessibilitySystem.mjs`).
 - Disabled buttons set `aria-disabled="true"` on Pixi's shadow `<button>` instead of a "недостъпно" hint; screen readers then say "unavailable" in their own language and the name stays clean. Pixi sets name and title only when it creates the element, so `Button.ts` re-syncs them (and on pooled-element reuse). Reverse: put the hint back in `syncA11y`.
-- Type-effect words are Bulgarian ("Много ефективно!", "Не е много ефективно…", "Без ефект…") instead of the plan's English, to keep one UI language.
+- Type-effect words are Bulgarian ("Много ефективно!", "Не е много ефективно…", "Почти без ефект…") instead of the plan's English, to keep one UI language.
+- **Immune hits keep the floor of 1 and are called "Почти без ефект…"** (working decision 2026-12-07, F19). The task's formula is `max(1, …)`, and that floor is what makes every battle end: with 0 damage, two mutually immune fighters (e.g. Normal vs Ghost) never finish (D2). "Без ефект…" next to a "1" was untrue, so the copy changed, not the rule; the aria-live text says the same ("почти без ефект"). Reverse: let `mult = 0` deal 0, add an explicit stalemate rule to `simulateBattle` (draw or tiebreak by remaining HP), and change `tests/battle.test.ts` "mult 0 (immune) → still 1".
 - Button order: "Скорост ×1", "Пропусни", "Нова битка" (primary action trailing, HIG); on a phone the primary wraps to its own row at the bottom.
 - "Опитай пак" lives in the screen-space status panel (prominent); in the error state two prominent buttons show, which HIG allows (one or two).
 - The winner line sits at the top of the battlefield with no panel behind it (a panel hid the winner's name on short screens); loader, idle hint and error stay centred on a panel.
@@ -262,6 +264,23 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | Lockfile has native packages for every platform | rolldown, lightningcss and TypeScript 7 bindings for win32 x64/arm64, darwin x64/arm64, linux gnu/musl x64/arm64 |
 | CI workflow | ran on GitHub via PR #1 (manual runs need the workflow on `main`): run 47704373837, 5 of 5 jobs green — Node 24 on Windows (47 s), macOS (13 s), Ubuntu (25 s), Node 22.12 on Ubuntu (18 s), Docker images + tests + nginx title check (47 s) |
 
+## PR #1 review fixes — 2026-12-07
+
+Browser checks: `.local/probe/review-fixes.mjs` and `review-immune-phone.mjs` (headless Chrome, dev server on 5179). Screenshots in `~/.cache/screenshots/pokemon/review-*.png`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 95 of 95 tests (6 files; was 88, +4 `messages`, +2 `pokeapi`, +1 `battle`) |
+| Immune hit, Rattata (normal) → Gastly (ghost/poison), light, dark, 390 px | canvas shows "1" and "Почти без ефект…", fits at 390 px; aria-live: "Rattata нанася 1 щета, почти без ефект. Gastly: 89 HP." |
+| Winner shown, focus on „Нова битка“, system theme light → dark | status alpha 1, 0 tweens on it (no fade replay), focus stays on „Нова битка“, background `#1c1c1e` |
+| Error shown, focus on „Скорост ×1“, theme dark → light | focus stays on „Скорост ×1“ (before: moved to „Опитай пак“) |
+| DPR 1 → 2 with a size change (browser zoom) | renderer resolution 2, canvas 2400 px for 1200 CSS px |
+| DPR change without a resize (display move) | not checkable: headless Chrome does not dispatch the dppx media change for a CDP DPR-only override; the `matchMedia` listener is untested |
+| Theme switch during `app.init()` | not run (no reliable way to time it headless); guarded by `if (!app.renderer) return` and a background set after init |
+| `npm ci` in `node:24-slim` with `node_modules` as an anonymous volume (dev container fallback) | installs twice, clears a stale file, host lockfile byte-identical |
+| `node scripts/gen-type-chart.mjs` | output equals the committed `typeChart.ts` except the "Generated by" path |
+| CI `curl --retry` | not run (needs a push) |
+
 ## Findings register
 
 | id | date | finding | status |
@@ -284,3 +303,16 @@ Owner asked to verify every requirement of the task file before pushing. Browser
 | F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
 | F17 | 2026-12-06 | `make clean` also deleted `node_modules/.vite`; running it while a dev server runs breaks that server (its pre-bundled deps answer 504). Happened to the owner's dev server on 5173 during testing | fixed 2026-12-06: `clean` removes only `dist/`. The owner's running server needs a restart |
 | F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | closed 2026-12-06 for npm and make: CI run 47704373837 (PR #1) green on windows-latest, macos-latest and ubuntu (Node 24 and 22.12): `npm ci`, `npm run check` and `make check` 88 of 88, build, `make clean`. Still not run: Docker Desktop on a Windows or macOS host (live-reload polling) |
+| F19 | 2026-12-07 | PR #1 review: an immune hit (mult 0) deals 1 damage but the canvas says "Без ефект…" | fixed 2026-12-07: copy "Почти без ефект…"; the floor of 1 stays (decision above) |
+| F20 | 2026-12-07 | PR #1 review: aria-live announces an immune hit as "не е много ефективно" | fixed 2026-12-07: `mult === 0` branch, `tests/messages.test.ts` |
+| F21 | 2026-12-07 | PR #1 review: README had a PowerShell command (committed commands are POSIX sh) | fixed 2026-12-07: `.env` file next to `compose.yaml` works on every system |
+| F22 | 2026-12-07 | PR #1 review: CI docker job `sleep 2` then one `curl` races nginx start | fixed 2026-12-07: `curl --retry 15 --retry-connrefused --retry-delay 1`; not run until pushed |
+| F23 | 2026-12-07 | PR #1 review: a system theme switch in the error state moved focus to „Опитай пак“ and replayed the winner fade-in | fixed 2026-12-07: `StatusLayer.applyTheme` restyles only (`restyle()`); browser check above |
+| F24 | 2026-12-07 | PR #1 review: renderer resolution fixed at init; blurry after zoom or a move to another display | fixed 2026-12-07: `relayout` resizes at the new DPR, plus a `matchMedia` listener; the listener-only path is not verified |
+| F25 | 2026-12-07 | PR #1 review: dev container fallback ran `npm install`, which can rewrite the host's lockfile | fixed 2026-12-07: `npm ci` (works on the volume, checked) |
+| F26 | 2026-12-07 | PR #1 review: `typeChart.ts` named a generator in gitignored `.local/` | fixed 2026-12-07: `scripts/gen-type-chart.mjs` tracked; header points there |
+| F27 | 2026-12-07 | PR #1 review: `start()` set state and destroyed the scene before its `try`, so a throw could leave the buttons locked | fixed 2026-12-07: moved inside the `try` |
+| F28 | 2026-12-07 | PR #1 review: the "all 18 attacking types" test did not compare `TYPE_CHART` keys | fixed 2026-12-07: keys equal `ALL_TYPES`; defender keys checked too |
+| F29 | 2026-12-07 | PR #1 review: a theme switch during `app.init()` would throw (renderer not yet set) | fixed 2026-12-07: early return + background after init; not reproduced in a browser |
+| F30 | 2026-12-07 | PR #1 review: empty `back_default` accepted as a sprite URL; inherited keys (`constructor`) matched in `SPECIAL_NAMES` and `TYPE_CHART` | fixed 2026-12-07: `''` → `null`; `Object.hasOwn`; tests |
+| F31 | 2026-12-07 | PR #1 review: handover said "nothing pushed" next to two pushes | fixed 2026-12-07 |

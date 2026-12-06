@@ -64,7 +64,8 @@ function floatUp(tl: gsap.core.Timeline, t: Text, at: string): void {
 }
 
 function effectivenessWord(mult: number): string | null {
-  if (mult === 0) return 'Без ефект…';
+  // An immune hit still deals the task's minimum of 1 damage, so "no effect" would be untrue.
+  if (mult === 0) return 'Почти без ефект…';
   if (mult > 1) return 'Много ефективно!';
   if (mult < 1) return 'Не е много ефективно…';
   return null;

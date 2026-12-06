@@ -31,7 +31,9 @@ export function turnAnnouncement(turn: TurnEvent, result: BattleResult): string 
   const defender = result[turn.defender].pokemon.displayName;
   let text = `${attacker} нанася ${turn.damage} ${damageWord(turn.damage)}`;
   if (turn.crit) text += ', критичен удар';
-  if (turn.mult > 1) text += ', много ефективно';
+  // Same wording as the floating text (effectivenessWord in view/effects.ts).
+  if (turn.mult === 0) text += ', почти без ефект';
+  else if (turn.mult > 1) text += ', много ефективно';
   else if (turn.mult < 1) text += ', не е много ефективно';
   return `${text}. ${defender}: ${turn.hpAfter} HP.`;
 }

@@ -20,8 +20,9 @@ FROM deps AS dev
 COPY . .
 EXPOSE 5173
 # compose keeps node_modules in a volume; if package-lock.json changed since that
-# volume was filled, install again before starting the dev server.
-CMD ["sh", "-c", "sha1sum -c --status node_modules/.lockfile.sha1 2>/dev/null || { npm install --no-audit --no-fund && sha1sum package-lock.json > node_modules/.lockfile.sha1; }; exec npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"]
+# volume was filled, install again before starting the dev server. `npm ci` only
+# reads the bind-mounted lockfile, so it never rewrites the host's copy.
+CMD ["sh", "-c", "sha1sum -c --status node_modules/.lockfile.sha1 2>/dev/null || { npm ci --no-audit --no-fund && sha1sum package-lock.json > node_modules/.lockfile.sha1; }; exec npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"]
 
 FROM deps AS build
 COPY . .

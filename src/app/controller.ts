@@ -98,13 +98,15 @@ export class BattleController {
     const stale = () => this.gen !== myGen;
     this.lastIds = ids;
     this.skipRequested = false;
-    this.setState('loading');
-    this.scene?.destroy();
-    this.scene = null;
-    this.d.announce('Зареждане на два покемона…');
 
     let phase: FailPhase = 'fetch';
     try {
+      // Inside the try, so a throw here still ends in the error state (buttons unlocked).
+      this.setState('loading');
+      this.scene?.destroy();
+      this.scene = null;
+      this.d.announce('Зареждане на два покемона…');
+
       const [left, right] = await this.d.api.fetchPair(ids);
       if (stale()) return;
 

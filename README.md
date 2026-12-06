@@ -28,7 +28,7 @@ docker compose --profile prod up --build web    # production build behind nginx:
 docker compose --profile prod down              # stop
 ```
 
-Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up` (PowerShell: `$env:DEV_PORT=5174; docker compose up`). The container keeps its own Linux `node_modules`, so it never clashes with one installed on the host.
+Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`, or on any system put the line `DEV_PORT=5174` in a `.env` file next to `compose.yaml` (Compose reads it; the file is gitignored). The container keeps its own Linux `node_modules`, so it never clashes with one installed on the host.
 
 ### With make (shortcuts for the commands above)
 
@@ -42,7 +42,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 ## Structure
 
-`src/battle/` is the battle logic: damage, crits, turn order, type effectiveness and a `simulateBattle()` that precomputes every turn from an injected random source. It imports neither PixiJS nor GSAP, and a guard test enforces that. `src/api/` fetches both Pokémon in parallel with `Promise.all`, with a timeout and HTTP-status checks, maps the JSON and caches successful results. `src/view/` holds the Pixi pieces (fighter, HP bar, buttons, status panel) and the GSAP effects, each returning a timeline that the caller awaits. `src/app/controller.ts` runs the flow (idle → loading → fighting → done or error) with `async`/`await`, and `src/main.ts` wires the Pixi application, resizing and the light/dark theme.
+`src/battle/` is the battle logic: damage, crits, turn order, type effectiveness and a `simulateBattle()` that precomputes every turn from an injected random source. It imports neither PixiJS nor GSAP, and a guard test enforces that. Its type chart is generated from PokeAPI by `scripts/gen-type-chart.mjs`. `src/api/` fetches both Pokémon in parallel with `Promise.all`, with a timeout and HTTP-status checks, maps the JSON and caches successful results. `src/view/` holds the Pixi pieces (fighter, HP bar, buttons, status panel) and the GSAP effects, each returning a timeline that the caller awaits. `src/app/controller.ts` runs the flow (idle → loading → fighting → done or error) with `async`/`await`, and `src/main.ts` wires the Pixi application, resizing and the light/dark theme.
 
 ## What the task asked for, and where
 
@@ -60,7 +60,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 ## Decisions
 
-- **Type effectiveness** uses the attacker's best type against the defender's (dual types multiply), applied *before* `max(1, …)`. Applying it after would let a Normal-type attacker deal 0 to a Ghost forever; with the multiplier at 1 the formula is exactly the one in the task.
+- **Type effectiveness** uses the attacker's best type against the defender's (dual types multiply), applied *before* `max(1, …)`. Applying it after would let a Normal-type attacker deal 0 to a Ghost forever; with the multiplier at 1 the formula is exactly the one in the task. So an immune hit still deals 1, and the game calls it "Почти без ефект…" (almost no effect).
 - **„Опитай пак“** retries the same pair; only the request that failed is sent again. „Нова битка“ picks a new pair.
 - **Buttons are drawn with PixiJS** and use Pixi's accessibility layer, so they work with Tab, Enter and Space and are announced by screen readers. An `aria-live` line announces loading, each turn, errors and the winner.
 - **Layout:** the battlefield is a fixed virtual world (800 × 450, or 450 × 800 in portrait) scaled to fit; the buttons stay in screen space at 44 px. Landscape or portrait is chosen between battles; rotating mid-battle only rescales.
