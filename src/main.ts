@@ -3,11 +3,13 @@ import { gsap } from 'gsap';
 import { Application, Assets, Container, Text, TextureStyle, type Texture } from 'pixi.js';
 import { createPokeApi } from './api/pokeapi';
 import { BattleController } from './app/controller';
+import { AudioEngine } from './audio/AudioEngine';
 import { parseSeed, randomSeed } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
 import { SeedLabel } from './view/SeedLabel';
+import { drawSpeaker } from './view/icons';
 import { StatusLayer } from './view/StatusLayer';
 import { setWorldTextResolution } from './view/fonts';
 import { prefersReducedMotion, watchTheme, type Theme } from './view/theme';
@@ -29,6 +31,15 @@ function readDevFlags(): DevFlags {
     fail: Number(q.get('fail') ?? 0) || 0,
     forceMirror: q.has('forceMirror'),
   };
+}
+
+/** `localStorage`, or null where reading it throws (blocked storage). */
+function safeLocalStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Reads `env(safe-area-inset-*)` through a hidden probe element. */
@@ -99,27 +110,55 @@ async function main(): Promise<void> {
       : {},
   );
 
+  // Sound starts on the first press of a button that starts a battle (browsers allow audio
+  // only after a user gesture); every press then clicks.
+  const audio = new AudioEngine(import.meta.env.BASE_URL, safeLocalStorage());
+  const press =
+    (action: () => void, unlock = false) =>
+    () => {
+      if (unlock) audio.unlock();
+      audio.play('tap');
+      action();
+    };
+
   // The controller is created below; the buttons call it through this reference.
   let controller: BattleController | null = null;
-  const status = new StatusLayer(theme, () => controller?.retry());
+  const status = new StatusLayer(
+    theme,
+    press(() => controller?.retry(), true),
+  );
   const newBattle = new Button({
     label: 'Нова битка',
     labels: ['Нова битка', 'Зареждане…'],
     kind: 'prominent',
     theme,
-    onPress: () => controller?.newBattle(),
+    onPress: press(() => controller?.newBattle(), true),
   });
   const speed = new Button({
     label: 'Скорост ×1',
     labels: ['Скорост ×1', 'Скорост ×2'],
     kind: 'secondary',
     theme,
-    onPress: () => controller?.toggleSpeed(),
+    onPress: press(() => controller?.toggleSpeed()),
   });
-  const skip = new Button({ label: 'Пропусни', kind: 'secondary', theme, onPress: () => controller?.skip() });
-  const replay = new Button({ label: 'Повтори', kind: 'secondary', theme, onPress: () => controller?.replay() });
+  const skip = new Button({ label: 'Пропусни', kind: 'secondary', theme, onPress: press(() => controller?.skip()) });
+  const replay = new Button({ label: 'Повтори', kind: 'secondary', theme, onPress: press(() => controller?.replay(), true) });
+  const soundLabel = () => (audio.muted ? 'Звук: изключен' : 'Звук: включен');
+  const sound: Button = new Button({
+    label: soundLabel(),
+    kind: 'secondary',
+    theme,
+    icon: (g, color) => drawSpeaker(g, color, !audio.muted),
+    onPress: () => {
+      audio.muted = !audio.muted;
+      sound.label = soundLabel();
+      announce(audio.muted ? 'Звукът е изключен.' : 'Звукът е включен.');
+      audio.play('tap');
+    },
+  });
   // Primary action trailing (HIG); on a narrow screen it wraps to the bottom row, nearest the thumb.
-  const bar = new ControlsBar([speed, skip, replay, newBattle]);
+  // The sound switch is a setting, so it leads.
+  const bar = new ControlsBar([sound, speed, skip, replay, newBattle]);
   const seedLabel = new SeedLabel(theme);
   app.stage.addChild(world, status, seedLabel, bar);
 
@@ -160,7 +199,7 @@ async function main(): Promise<void> {
     // the background is set from the current theme right after init.
     if (!app.renderer) return;
     app.renderer.background.color = theme.background;
-    for (const b of [newBattle, speed, skip, replay]) b.applyTheme(theme);
+    for (const b of [newBattle, speed, skip, replay, sound]) b.applyTheme(theme);
     seedLabel.applyTheme(theme);
     status.applyTheme(theme);
     controller?.applyTheme(theme);
@@ -168,6 +207,7 @@ async function main(): Promise<void> {
 
   controller = new BattleController({
     api,
+    audio,
     nextSeed: () => {
       const seed = urlSeed ?? randomSeed();
       urlSeed = null;
@@ -208,7 +248,7 @@ async function main(): Promise<void> {
 
   if (import.meta.env.DEV) {
     // Handle for the browser probes in .local/ (cleanup counts, ×2 timing, screenshots).
-    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets } });
+    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets, audio } });
   }
 }
 

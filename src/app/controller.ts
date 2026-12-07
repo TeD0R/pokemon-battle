@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import type { Container, Texture } from 'pixi.js';
 import { pickSprites, type PokeApi } from '../api/pokeapi';
+import type { AudioOut } from '../audio/sounds';
 import { simulateBattle } from '../battle/engine';
 import type { Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
@@ -15,6 +16,8 @@ export type BattleState = 'idle' | 'loading' | 'fighting' | 'done' | 'error';
 
 export interface ControllerDeps {
   api: PokeApi;
+  /** Sound effects and music (a silent stand-in when there is no Web Audio). */
+  audio: AudioOut;
   /** Seed for the next „Нова битка“ (the `?seed` one first, then random ones). */
   nextSeed(): number;
   /** Shows the seed of the battle on screen; null hides it. */
@@ -148,10 +151,12 @@ export class BattleController {
         layout,
         this.d.theme(),
         this.d.reducedMotion(),
+        this.d.audio,
       );
       this.scene = scene;
       this.d.world.addChild(scene.root);
       this.setState('fighting');
+      this.d.audio.startMusic();
       this.d.announce(startAnnouncement(result, seed));
 
       await scene.enter();
@@ -173,6 +178,9 @@ export class BattleController {
 
       const winner = result[result.winner].pokemon.displayName;
       this.setState('done', winner, winnerAnchor(layout, result.winner));
+      // The loop fades out under the victory sting.
+      this.d.audio.stopMusic(0.8);
+      this.d.audio.play('victory');
       this.d.announce(`${winner} печели!`);
     } catch (err) {
       if (stale()) return;
@@ -181,6 +189,8 @@ export class BattleController {
       this.scene = null;
       const message = errorMessage(err, phase);
       this.setState('error', message);
+      this.d.audio.stopMusic(0.3);
+      this.d.audio.play('error');
       this.d.announce(message);
     } finally {
       // Never leave the buttons locked: a current run always ends in done or error.

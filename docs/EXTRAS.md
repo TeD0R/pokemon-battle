@@ -12,7 +12,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 |---|---|---|---|
 | E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
 | E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
-| E3 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
+| E3 🟡 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
 | E4 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
 | E5 | X8 README GIF | records the final look | E2, E3 |
 
@@ -100,6 +100,26 @@ Built as planned; the numbers and choices are in PLAN.md, "Working decisions —
 - Music loops with `AudioBufferSourceNode.loop`, starts at the battle, fades out under the victory sting.
 - Mute: a Pixi button (speaker icon + accessible name "Звук: включен/изключен"), remembered in `localStorage`. Every sound has a visual counterpart (HIG: never sound alone).
 - **Checks:** FLAC decode in Chrome and Firefox (Playwright, both installed); loop seam — decoded length equals 12.8 s × rate; no `AudioContext` running before the first click; mute persists across reload; the guard test (no `setTimeout`) still passes. Safari cannot be tested here: note it in the README.
+
+### E3 status — 2026-12-07: built, sounds provisional (owner audition pending)
+
+Generated 48 SFX takes (4 per sound, 8 for the fanfare across both models) and 4 more music loops with tvai (`.local/audio-gen/gen-e3.sh`, `log.jsonl`); measured them (`analyze.py` → `takes.json`) and shortlisted two per sound (`choices.json`). `package.py` trims, levels and writes the pick of each sound to `public/audio/<id>.flac` plus `sounds.json`, and both shortlisted takes to `.local/audition/` with an `index.html` to listen to them. **Every pick is option A until the owner has listened**; changing `pick` in `choices.json` and rerunning `package.py` swaps a sound. Decisions: PLAN.md, "Working decisions — E3".
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 128 of 128 tests (9 files; +7 `tests/sounds.test.ts`); the no-`setTimeout` guard passes |
+| Before the first press (Chrome) | no `AudioContext`, 0 sounds decoded, 0 audio requests |
+| After „Нова битка“ (Chrome) | context `running` at 48 kHz; 11 of 11 files 200 and decoded; loop 614 400 frames = 12.8 s × 48 000 |
+| FLAC decode in Firefox 159 (system Firefox, headless; Playwright's Firefox build is not installed) | 11 of 11 decoded, the loop 614 400 frames |
+| Loop seam | sample step at the wrap 0.006 after the 30 ms crossfade with the take's own continuation (0.037 before; offset found by cross-correlation, match 0.998) |
+| Sounds per battle (`?seed=8`: 8 turns, 3 crits, 8 effective hits) | tap 1, enter 1, attack 8, hit 5, crit 3, super 4, weak 4, faint 1, victory 1; only the very first tap is silent (files still decoding); attack rates 0.95–1.035, the same on replay |
+| „Пропусни“ mid-battle | from the press on only tap, faint, victory fire (no burst of the skipped sounds) |
+| Music | playing while fighting; stopped after the win (0.8 s fade under the sting) and on an error (with the error sound) |
+| Mute | press → name "Звук: изключен", live line "Звукът е изключен.", master gain 0, `localStorage` `1`; after reload still muted (gain 0 once unlocked); unmute → gain 1 |
+| Cleanup with sound | after each of 3 battles: 75 stage nodes, 2 GSAP children, 0 live SFX sources, no music |
+| Accessibility tree | `button "Звук: включен"` first, then the other four |
+| Screenshots | 1280 × 720 light idle, muted icon, keyboard focus on the sound button; 390 × 844 dark idle and error; 640 × 360 @2x (200 %): the bar wraps to two rows, nothing clipped |
+| Safari | not testable here (README says so) |
 
 ## E4 — CI and live demo (X1, ~30–45 min)
 

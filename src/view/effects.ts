@@ -2,6 +2,7 @@
 // play(). Pauses are timeline offsets, never setTimeout.
 import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
+import { effectSound, type SfxId } from '../audio/sounds';
 import type { TurnEvent } from '../battle/types';
 import type { WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
@@ -20,12 +21,19 @@ export interface FxContext {
   layout: WorldLayout;
   theme: Theme;
   reducedMotion: boolean;
+  /**
+   * Plays a sound effect. Called from `.call()` on the timelines, so sounds land on the
+   * frame they belong to and follow ×2; "Пропусни" silences the calls it jumps over.
+   */
+  sound: (id: SfxId, rate?: number) => void;
 }
 
 /** Both fighters slide in from their own side, then their name and HP fade in. */
-export function enterTimeline(left: PokemonView, right: PokemonView, layout: WorldLayout): gsap.core.Timeline {
+export function enterTimeline(left: PokemonView, right: PokemonView, ctx: FxContext): gsap.core.Timeline {
+  const layout = ctx.layout;
   const tl = gsap.timeline();
-  tl.from(left, { x: -160, duration: 0.8, ease: 'power3.out' }, 0)
+  tl.call(() => ctx.sound('enter'), undefined, 0)
+    .from(left, { x: -160, duration: 0.8, ease: 'power3.out' }, 0)
     .from(right, { x: layout.width + 160, duration: 0.8, ease: 'power3.out' }, 0.1)
     .from([left.info, right.info], { alpha: 0, duration: 0.3 }, 0.75)
     .set({}, {}, '+=0.25');
@@ -81,6 +89,8 @@ export interface HitFeel {
   share: number;
   /** Spark colour: the attacker's first type. */
   color: number;
+  /** Playback rate for this turn's sounds (see `variedRate`). */
+  rate: number;
 }
 
 /**
@@ -106,7 +116,10 @@ export function turnTimeline(
   const ty = dy * reach;
   const away = Math.sign(dx) || 1;
 
-  // Wind-up, jump (arc via the y split), impact, return.
+  // Wind-up, jump (arc via the y split), impact, return. The whoosh starts with the wind-up
+  // so its peak (≈ 0.35 s in) meets the contact; the impact sound lands on contact, before
+  // the hold; the effectiveness sound comes with its word.
+  tl.call(() => ctx.sound('attack', feel.rate), undefined, 0);
   tl.to(attacker.sprite, { x: -tx * 0.08, y: -ty * 0.08, duration: 0.12, ease: 'power1.out' }, 0)
     .to(attacker.sprite, { x: tx, duration: 0.26, ease: 'power1.in' }, 0.12)
     .to(attacker.sprite, { y: ty / 2 - 40, duration: 0.13, ease: 'power1.out' }, 0.12)
@@ -114,6 +127,7 @@ export function turnTimeline(
     .addLabel('contact', 0.38)
     // Everything below reacts after the hold, so the contact frame reads.
     .addLabel('hit', 0.38 + (ctx.reducedMotion ? 0 : HIT_STOP))
+    .call(() => ctx.sound(turn.crit ? 'crit' : 'hit', feel.rate), undefined, 'contact')
     .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit');
 
   // Defender: blink (6 half-cycles end back at alpha 1) and a small recoil.
@@ -153,6 +167,8 @@ export function turnTimeline(
   if (word) {
     floatUp(tl, floatingText(ctx, word, 18, ctx.theme.text, defender.x, wordY), 'hit');
   }
+  const wordSound = effectSound(turn.mult);
+  if (wordSound) tl.call(() => ctx.sound(wordSound), undefined, 'hit+=0.12');
 
   if (ctx.reducedMotion) {
     if (turn.crit) {
@@ -173,9 +189,9 @@ export function turnTimeline(
 }
 
 /** The loser drops and fades away. */
-export function faintTimeline(loser: PokemonView): gsap.core.Timeline {
+export function faintTimeline(loser: PokemonView, ctx: FxContext): gsap.core.Timeline {
   const tl = gsap.timeline();
-  tl.to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
+  tl.call(() => ctx.sound('faint'), undefined, 0.2).to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
     .to(loser.info, { alpha: 0, duration: 0.4 }, 0.35)
     .to(loser.ground, { alpha: 0.25, duration: 0.5 }, 0.35)
     .set({}, {}, '+=0.15');
