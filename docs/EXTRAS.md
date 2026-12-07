@@ -13,7 +13,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 | E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
 | E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
 | E3 ✅ | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
-| E4 🟡 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
+| E4 ✅ | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
 | E5 ✅ | X8 README GIF | records the final look | E2, E3 |
 
 ## E1 — Seeded battles and replay (X3, ~30 min)
@@ -132,6 +132,8 @@ Generated 48 SFX takes (4 per sound, 8 for the fanfare across both models) and 4
 - **Checks:** `npm ci && npm test && npm run build` locally with `VITE_BASE=/pokemon-battle/`, then `vite preview` at that base path and a screenshot; after the owner's push, the Actions run is green and the Pages URL loads (owner or next session).
 
 ### E4 status — 2026-12-07: workflow ready, waits for the owner's push
+
+**Live since 2026-12-07:** after the owner allowed `task/extras` in the `github-pages` environment and pushed `b3f8e95`, Pages run 47806104106 deployed it. https://ted0r.github.io/pokemon-battle/?seed=42 played to "Machamp печели!" in headless Chrome: 11 of 11 sounds 200 under `/pokemon-battle/audio/`, 0 responses ≥ 400, 0 console errors (screenshot `e4-live-1280x720-done.png`).
 
 CI itself already existed on `task/core` (`ci.yml`: four Node jobs on Windows, macOS and Linux plus Docker, on pull requests and on demand), so E4 adds only `.github/workflows/pages.yml` and the README badge and link. Decisions: PLAN.md, "Working decisions — E4".
 
