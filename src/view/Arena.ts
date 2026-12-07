@@ -5,9 +5,11 @@ import type { Theme } from './theme';
 /**
  * The drawn arena (X5): a floor below a horizon line, a few floor lines for depth, and
  * the two platforms the fighters slide onto.
- * It lives in the world container under the battle, so it scales with it and is there
- * before the first battle too. The floor reaches far past the world's edges, so it
- * meets the screen edges at any aspect ratio (the sky is the stage background).
+ * It lives in the world container under the battle, so it scales with it. It is hidden
+ * until the first „Нова битка“ (the page opens on an empty stage), then stays for the
+ * loading state, every battle and the error state. The floor reaches far past the
+ * world's edges, so it meets the screen edges at any aspect ratio (the sky is the stage
+ * background).
  */
 export class Arena extends Graphics {
   constructor(layout: WorldLayout, theme: Theme) {

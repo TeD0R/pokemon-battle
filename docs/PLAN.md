@@ -4,6 +4,20 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 
 ## Handover (2026-12-06)
 
+### Start here — next session (written 2026-12-07, end of session)
+
+- **State:** nothing new is pushed. `task/core`: 2 local commits on `origin/task/core` (`a5b17a6` README, `ad22480` F39). `task/extras`: 11 local commits on `origin/task/extras` (`4d66318`), the last one "Open on an empty stage; draw the arena from the first battle on" (also carries these notes). `npm run check`: 102 of 102 on `task/core`, 154 of 154 on `task/extras`. Working tree clean; no dev server running.
+- **Done this session:** F39 fixed on both branches (checks: "F39 fix — 2026-12-07"); F35 closed; the stage is empty until the first press (checks: EXTRAS.md, "Empty stage until the first battle"); the squash and push plan written and dry-run (next section).
+- **Owner decisions 2026-12-07:** no push until the owner says so; squash first, then one push of both branches so Pages deploys once; 200 % zoom, Safari, a real phone and screen readers are out of scope (F16, F41, F42); F37 and F38 on hold; PR #2's title and description may be updated after the push.
+- **Waiting for the owner:** (1) approve the squash plan or ask for a harder squash; (2) PR #2's diff: accept that it also shows the two core fixes (recommended), or merge `task/core` into `task/extras` after the push; (3) the word to push.
+- **Next steps, in order (main thread, no subagents: each step is small and in-hand):**
+  1. After the owner's OK: run the squash exactly as in "Squash and push plan" (messages ready in `.local/squash-msgs/`); check the empty `git diff` against `backup/extras-pre-squash`.
+  2. Pre-push checks: `npm run check` and `npm run build` on both branches; a dev server of `task/extras` (`npx vite --port 5179 --strictPort` from the main tree; for a second server or a worktree use `.local/vite.wt.config.mjs`, never a second server on the shared cache); probes `requirements.mjs`, `seed-replay.mjs`, `empty-idle.mjs` with `BASE=http://localhost:5179/`.
+  3. On the owner's "push": `git push origin task/core task/extras`.
+  4. Watch CI on PR #1 and PR #2 and the Pages run (`gh run list`); check https://ted0r.github.io/pokemon-battle/ (empty stage at idle, `?seed=42` to "Machamp печели!", `?animated`); update PR #2's title and description with the new commit ids (the current text lists E1–E5 only and says the diff shows only the extras); delete `backup/extras-pre-squash`.
+- **Only the owner can:** push; merge (PR #1, PR #2, F37); decide F38.
+- **Probe notes:** scripts and results in `.local/probe/` (gitignored). `f39-info.mjs` and `empty-idle.mjs` force a pair by rewriting the two API requests; `page.evaluate` calls that would return a GSAP object must return nothing (probe pitfall above); in Chrome's mobile emulation `setViewportSize` leaves the page zoomed out, so taps miss afterwards.
+
 This section is the project's handover (working decision 2026-12-06: no separate HANDOVER file, so the repo stays lean for reviewers; reverse by moving it to `HANDOVER.md` or `docs/` before submission).
 
 - **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
@@ -22,7 +36,9 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done (2026-12-07):** owner allowed `task/extras` in the `github-pages` environment and pushed `b3f8e95`; Pages run 47806104106 deployed it; live demo checked (F34 closed).
 - **Done (2026-12-07, owner picks: "push and open extras PR", "README submission check", extras "all"):** `4d66318` pushed; PR #2 (`task/extras` → `task/core`) opened, so the extras read as a diff on top of the core. README submission check: F35–F38 below; the README fix is `a5b17a6` on `task/core` (local, not pushed), cherry-picked to `task/extras`. Then X10, X7, X5, X6 and X9 on `task/extras`, one commit each, local, not pushed. Checks: EXTRAS.md, "Second round".
 - **Done (2026-12-07, owner "continue" with step 1 of the plan):** F39 fixed: `ad22480` on `task/core` (local), cherry-picked to `task/extras` plus one commit for the GIFs and these notes. F35 closed. Found F42 (open). Checks: "F39 fix — 2026-12-07" below. A dev server left running on 5179 from the main tree now answers 504 for its pre-bundled deps (caused by this session's worktree server; see "Probe pitfall (2026-12-07, F39 session)" in the working decisions); it needs a restart.
-- **Next:** the owner pushes `task/core` (`a5b17a6`, `ad22480`) and `task/extras`; CI then runs on PR #1 and PR #2, and Pages redeploys from `task/extras`. Then the owner decides on merging PR #1 (a merge commit keeps PR #2's diff clean, F37) and on F38 (working notes in a public repo). CI on push stays the owner's call.
+- **Done (2026-12-07, owner request):** the stage is empty until the first „Нова битка“ (the arena was drawn at idle since X5); one local commit on `task/extras`. Checks: EXTRAS.md, "Empty stage until the first battle". The dev server on 5179 was stopped (owner: "stop it").
+- **Owner, 2026-12-07:** no pushes for now; squash first, then push both branches together so Pages deploys once (plan: "Squash and push plan" below). 200 % zoom, Safari and a real phone or screen reader are out of scope (F16, F41, F42). F37 and F38 are on hold. PR #2's title and description may be updated after the push.
+- **Next:** the owner approves the squash plan below; Claude squashes and runs the checks; the owner says when to push.
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8, then (2026-12-07) all the rest (X5, X6, X7, X9, X10); pushes only on the owner's request (so far `dc784c7`, `12045cf`, `23811bd` + `332ddf5`, `51a8143`, then `task/extras` up to `4d66318`). Seen 2026-12-07: the repo is **public** and GitHub Pages is on, serving branch `task/core` from `/` (the raw source, not the Vite build; see F34). E4 replaces that with an Actions deploy of `dist/`.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -43,6 +59,39 @@ This section is the project's handover (working decision 2026-12-06: no separate
 | 5 | EXTRAS E1–E5 on `task/extras` (branched from the squashed `task/core`) | main thread (E3 needs the owner's ears) | per EXTRAS.md | per EXTRAS.md checks |
 
 Waves 2a and 2b run in parallel after wave 1; they share no files.
+
+## Squash and push plan (proposed 2026-12-07, waits for the owner)
+
+Unpushed now: `task/core` 2 commits on `origin/task/core` (`51a8143`); `task/extras` 11 on `origin/task/extras` (`4d66318`). Pushed history is never rewritten, so only these are squashed. Each extra stays one commit, as E1–E5 are; only the pairs that belong together are folded.
+
+| Branch | Now | After |
+|---|---|---|
+| `task/core` | `a5b17a6` README, `ad22480` F39 | unchanged: two different fixes, one commit each |
+| `task/extras` | `7854f30` README (cherry-pick) + `2bdbb24` notes F35–F38 | one commit: the README fix and its check notes |
+| | `81b51de` X10, `e9eccec` X7, `2c4d90a` X5, `ddab4e3` X6, `5c5eabe` X9, `cb67ca4` notes | unchanged: one commit per extra, then the notes |
+| | `1d59ae4` F39 (cherry-pick) + `6c370b3` F39 for GIFs | one commit: F39 |
+| | the empty-stage commit | unchanged |
+
+Steps (non-interactive; the rebase todo is edited by `sed`, no editor opens; the two new messages are in `.local/squash-msgs/`, gitignored):
+
+```sh
+git switch task/extras
+git branch backup/extras-pre-squash            # local only, deleted after the push
+M="$PWD/.local/squash-msgs"
+GIT_SEQUENCE_EDITOR="sed -i \
+  -e 's/^pick 2bdbb24/fixup 2bdbb24/' -e '/^fixup 2bdbb24/a exec git commit --amend -q -F $M/readme.txt' \
+  -e 's/^pick 6c370b3/fixup 6c370b3/' -e '/^fixup 6c370b3/a exec git commit --amend -q -F $M/f39.txt'" \
+  git rebase -q -i origin/task/extras
+git diff backup/extras-pre-squash task/extras --stat   # must print nothing: same files, fewer commits
+```
+
+Dry run 2026-12-07 on a throwaway copy of `task/extras` (tip: the empty-stage commit): no conflicts, 11 commits became 9, `git diff` against the original empty.
+
+Checks before the push: the empty diff above; `npm run check` and `npm run build` on both branches; `requirements.mjs`, `seed-replay.mjs` and `empty-idle.mjs` against a dev server of `task/extras`.
+
+Push, once, on the owner's word: `git push origin task/core task/extras`. Pages runs only for pushes to `main` and `task/extras`, so this gives one deploy; CI runs once on PR #1 and once on PR #2. Then: watch both CI runs and the Pages run, check the live page (empty stage at idle, `?seed=42` to the end, `?animated`), update PR #2's title and description (owner OK, 2026-12-07), delete `backup/extras-pre-squash`.
+
+PR #2's diff: its merge base stays `51a8143`, so the diff will also show the two `task/core` fixes (the cherry-picks), the same lines as in PR #1. The description says so. Alternative: merge `task/core` into `task/extras` after the push (a merge commit; `layout.ts` needs the same conflict resolution as the cherry-pick), which leaves only the extras in the diff. Not planned without the owner's word.
 
 ## Stack (checked 2026-12-06 with a throwaway prototype)
 
@@ -195,7 +244,7 @@ Working decisions — X5–X10 (2026-12-07, owner: "all" of the extras not picke
 - **Order:** X10, X7, X5, X6, X9: the logic-only ones first, then the visual ones, the opt-in one last. One commit each on `task/extras`.
 - **X10 prefetch:** the seed of the next „Нова битка“ is drawn in advance (`seedQueue`), so its pair is known. Prefetching starts once the battle is fighting, so it never competes with the battle's own loads. A failed prefetch is ignored: the API caches successes only, and the battle reports its own errors. The API now shares a request still running, so a press during the prefetch does not fetch twice. Reverse: drop the `prefetch` call in `controller.ts`.
 - **X7 cries:** the left fighter cries at 0.2 s and the right at 0.7 s of the entrance; the loser cries at rate 0.85 as it faints. The level is 0.25 (−12 dB), measured against `hit`. A cry that fails to load is remembered as failed, so a replay does not fetch it again. Without a cry, the fighter is silent; every cry has a visual counterpart (entrance, faint).
-- **X5 arena:** the platforms belong to the arena now, not to the fighters. The loser's platform stays at full strength (it used to fade to 25 %), because it is part of the place, not of the Pokémon. Hits shake a `camera` container (arena and battle) instead of the battle's root; the scene resets the camera when it is destroyed. The floor reaches 3 world widths past each side and 4 heights down, so it meets the screen edges.
+- **X5 arena:** hidden until the first „Нова битка“ (owner, 2026-12-07: "when the page is first opened the scene should be empty"); the press shows it, before the loading state, and it stays for every later state, the error state included. It appears at once, without a fade, like the loader. The platforms belong to the arena now, not to the fighters. The loser's platform stays at full strength (it used to fade to 25 %), because it is part of the place, not of the Pokémon. Hits shake a `camera` container (arena and battle) instead of the battle's root; the scene resets the camera when it is destroyed. The floor reaches 3 world widths past each side and 4 heights down, so it meets the screen edges.
 - **X6 battle log:** screen space, in the strip between the lower platform and the controls bar, visible only while fighting (the winner line takes over at the end and can sit at that same edge). A turn's line appears on stage at impact, while the live region keeps its timing (before the attack). When even the newest line does not fit, the log is hidden instead of covering a fighter (HIG: show less when space is short).
 - **X9 animated sprites:** a URL flag, `?animated`, in every build, not a button: the bar already has five buttons on a phone, and the task asks for the still sprites. The browser decodes the GIFs (`ImageDecoder`, a browser API) and `pixi.js/gif` only plays them (`GifSource` built from the decoded frames, `GifSprite`). pixi's own decoder was dropped because it cut parts off sprites (F40). Without `ImageDecoder` the flag falls back to the still sprites. The player is a dynamic import, also listed in Vite's `optimizeDeps.include` so the dev server does not ask for a reload when it first meets it. Under reduce motion a GIF shows its first frame. `PokemonView.destroy` calls `GifSprite.destroy(false)` first, because that method destroys the cached GIF data for any truthy argument, including `{ children: true }`.
 
@@ -390,7 +439,7 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F13 | 2026-12-06 | Pixi's `deactivateOnMouseMove` default removes the accessible buttons on any mouse move | fixed 2026-12-06: `deactivateOnMouseMove: false` |
 | F14 | 2026-12-06 | "Опитай пак" comes last in Tab order (Pixi appends shadow elements in first-seen order, after the controls bar) | fixed 2026-12-06: `tabFirst` puts its shadow element first; on error, focus moves to it only when focus was already on one of the buttons (keyboard / screen reader), not for mouse users. Probe: Tab order `Опитай пак, Скорост ×1, Пропусни, Нова битка`; Enter retried |
 | F15 | 2026-12-06 | During an attack the jumping sprite passes over its own name and HP block for ≈ 0.3 s | accepted (motion is brief; info is drawn on top) |
-| F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
+| F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | out of scope (owner, 2026-12-07); before: open, owner |
 | F17 | 2026-12-06 | `make clean` also deleted `node_modules/.vite`; running it while a dev server runs breaks that server (its pre-bundled deps answer 504). Happened to the owner's dev server on 5173 during testing | fixed 2026-12-06: `clean` removes only `dist/`. The owner's running server needs a restart |
 | F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | closed 2026-12-06 for npm and make: CI run 47704373837 (PR #1) green on windows-latest, macos-latest and ubuntu (Node 24 and 22.12): `npm ci`, `npm run check` and `make check` 88 of 88, build, `make clean`. Still not run: Docker Desktop on a Windows or macOS host (live-reload polling) |
 | F19 | 2026-12-07 | PR #1 review: an immune hit (mult 0) deals 1 damage but the canvas says "Без ефект…" | fixed 2026-12-07: copy "Почти без ефект…"; the floor of 1 stays (decision above) |
@@ -411,9 +460,9 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F34 | 2026-12-07 | GitHub Pages (enabled by the owner) serves `task/core` from `/` as plain files: https://ted0r.github.io/pokemon-battle/ answers 200 with the source `index.html`, whose `<script src="/src/main.ts">` is a 404, so the public page is blank | fixed 2026-12-07: owner allowed `task/extras` in the `github-pages` environment and pushed `b3f8e95`; Pages run 47806104106 green; the live URL serves the built app and `?seed=42` played to "Machamp печели!" with 11 of 11 sounds 200 under `/pokemon-battle/audio/` and 0 console errors |
 | F35 | 2026-12-07 | README submission check: the Structure paragraph had six sentences (the task asks for 3–5); on `task/extras` it also leaves out `src/audio/` and the seed module | fixed 2026-12-07 on `task/core` (`a5b17a6`, five sentences, cherry-picked to `task/extras`); closed 2026-12-07: the `task/extras` README names `src/audio/` and `src/app/seed.ts` since the X5–X10 update |
 | F36 | 2026-12-07 | README submission check: "the commands are the same in PowerShell…" above `DEV_PORT=5174 docker compose up`, which works only in POSIX shells | fixed 2026-12-07 (`a5b17a6`): the example says "in a macOS or Linux shell"; the `.env` file covers Windows |
-| F37 | 2026-12-07 | README submission check: the default branch `main` holds only the plan documents (no README, no code), so the repo page a reviewer opens shows neither the app nor how to run it | open, owner: merge PR #1 (then PR #2), or send reviewers a branch link. A merge commit rather than a squash keeps PR #2's diff to the extras alone |
-| F38 | 2026-12-07 | README submission check: `docs/PLAN.md` and `docs/EXTRAS.md` are working notes in a public repo for a job application: the session handover, agent models, the tvai paths (`/mnt/Storage/…`, a `/home/…` path in EXTRAS.md E3) and the Hugging Face token note (F10) | open, owner: keep, trim or move them before submission (the Handover's working decision 2026-12-06 already names moving the handover) |
+| F37 | 2026-12-07 | README submission check: the default branch `main` holds only the plan documents (no README, no code), so the repo page a reviewer opens shows neither the app nor how to run it | on hold (owner, 2026-12-07); before: open, owner: merge PR #1 (then PR #2), or send reviewers a branch link. A merge commit rather than a squash keeps PR #2's diff to the extras alone |
+| F38 | 2026-12-07 | README submission check: `docs/PLAN.md` and `docs/EXTRAS.md` are working notes in a public repo for a job application: the session handover, agent models, the tvai paths (`/mnt/Storage/…`, a `/home/…` path in EXTRAS.md E3) and the Hugging Face token note (F10) | on hold (owner, 2026-12-07); before: open, owner: keep, trim or move them before submission (the Handover's working decision 2026-12-06 already names moving the handover) |
 | F39 | 2026-12-07 | Found during X9, also with the still sprites: the upper fighter's name and HP block is clamped to the top edge of the world, so above a tall sprite the "HP x / y" line can touch its top (Machamp's raised fists, 1280 × 720) | fixed 2026-12-07: upper landscape fighter at y 212 (room for any 96 px sprite), GIFs kept inside the still sprite's box; see "F39 fix — 2026-12-07" |
 | F40 | 2026-12-07 | X9: pixi.js 8.23 `GifSource.from` clears the whole canvas for GIF frames with disposal method 2 instead of only the frame's rectangle, so GIFs that update a patch per frame lose the rest (Machamp's legs, seen in the production check) | fixed 2026-12-07: the browser's `ImageDecoder` decodes the frames; pixi only plays them. Not reported upstream (outward-facing: owner's call) |
-| F41 | 2026-12-07 | Safari not tested for the second-round extras: OGG cries (X7) and `ImageDecoder` (X9) | open, owner: both fail quietly by design (no cry; still sprites), but that is unverified on Safari |
-| F42 | 2026-12-07 | Found during the F39 fix, `task/extras` only: at 200 % zoom (640 × 360 CSS) the five buttons wrap to two rows and the battlefield shrinks, so when the lower fighter wins with a very tall back sprite (Charizard, Dragonite: first opaque row 4) the winner line at the top edge sits on its name (boxes overlap by 7 px, glyphs about 4 px apart). Not caused by F39 (the lower fighter did not move); the F32 unit test only covered the one-row bar | open: needs a choice (a smaller winner line when space is short, or another place for it) |
+| F41 | 2026-12-07 | Safari not tested for the second-round extras: OGG cries (X7) and `ImageDecoder` (X9) | out of scope (owner, 2026-12-07); before: open, owner: both fail quietly by design (no cry; still sprites), but that is unverified on Safari |
+| F42 | 2026-12-07 | Found during the F39 fix, `task/extras` only: at 200 % zoom (640 × 360 CSS) the five buttons wrap to two rows and the battlefield shrinks, so when the lower fighter wins with a very tall back sprite (Charizard, Dragonite: first opaque row 4) the winner line at the top edge sits on its name (boxes overlap by 7 px, glyphs about 4 px apart). Not caused by F39 (the lower fighter did not move); the F32 unit test only covered the one-row bar | out of scope (owner, 2026-12-07: 200 % zoom is out of scope) |

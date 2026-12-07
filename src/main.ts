@@ -139,7 +139,11 @@ async function main(): Promise<void> {
     labels: ['Нова битка', 'Зареждане…'],
     kind: 'prominent',
     theme,
-    onPress: press(() => controller?.newBattle(), true),
+    onPress: press(() => {
+      // The battlefield stays empty until the first battle is asked for.
+      arena.visible = true;
+      controller?.newBattle();
+    }, true),
   });
   const speed = new Button({
     label: 'Скорост ×1',
@@ -174,6 +178,7 @@ async function main(): Promise<void> {
   // world (scaled to fit) > camera (shaken by hits) > arena, then each battle's scene.
   const camera = new Container({ label: 'camera' });
   const arena = new Arena(worldLayout, theme);
+  arena.visible = false; // shown by the first „Нова битка“
   camera.addChild(arena);
   world.addChild(camera);
 

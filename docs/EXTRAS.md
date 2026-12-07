@@ -182,7 +182,7 @@ Each fighter cries as it lands; the loser cries a little lower as it faints. Sou
 
 ### X5 — Drawn arena and ground shadows
 
-A floor, a horizon, floor lines and the two platforms (drawn by the arena, before the first battle too); a soft shadow at each fighter's feet that follows the jump, shrinks in the air and fades with the loser. Hits shake a camera that holds the arena and the battle.
+A floor, a horizon, floor lines and the two platforms (drawn by the arena; since 2026-12-07 hidden until the first „Нова битка“, owner's request, so the page opens on an empty stage); a soft shadow at each fighter's feet that follows the jump, shrinks in the air and fades with the loser. Hits shake a camera that holds the arena and the battle.
 
 | Check | Result |
 |---|---|
@@ -230,3 +230,17 @@ PokeAPI's Black/White animated GIFs, with the same left/right and mirror rule; a
 | `seed-replay.mjs` (E1) | two loads of `?seed=42`: the same 7 of 7 live-region lines; 5 replays: 0 requests, the same log, 80 stage nodes and 2 GSAP children each time (77 + the log and its two texts); keyboard replay; a new random seed after the `?seed` battle; the accessibility tree still lists the heading, the live line and the 5 buttons; 0 errors |
 | `f32-winner.mjs` | the winner line clears the winner's name, HP bar and sprite in 8 of 8 cases (1280 × 720, 640 × 360 @2x, 390 × 844, both winner sides, resize, theme switch) |
 | Production build at `/pokemon-battle/` (`e4-subpath.mjs`) | `?seed=42` and `?seed=42&animated` both play to "Machamp печели!": 11 of 11 sounds, 0 responses ≥ 400, 0 console errors |
+
+## Empty stage until the first battle (2026-12-07)
+
+Owner: "when the page is first opened the scene should be empty; only when „Нова битка“ is clicked it should be drawn." Since X5 the arena was drawn at idle. It is now hidden until the first press of „Нова битка“ (`src/main.ts`), then stays for loading, every battle, replay and the error state. The idle hint and the controls bar stay, as on `task/core`. Browser check: `.local/probe/empty-idle.mjs` (results in `empty-idle.json`), headless Chrome, dev server on 5182. Screenshots: `~/.cache/screenshots/pokemon/empty-*`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 154 of 154 (no unit test: the change is wiring in `main.ts`) |
+| Idle, 1280 × 720 and 390 × 844, light and dark | arena hidden in 4 of 4; the screenshots show only the hint and the bar (non-sky pixels in the middle band: 849 at 1280 px, all from the hint line; 0 on the phone) |
+| Resize to portrait and back while idle (desktop) | still hidden in 2 of 2 (the phone cases skip it: Chrome's mobile emulation zooms out after `setViewportSize`, so taps miss) |
+| First press: keyboard (Tab, Enter) once, mouse 3 times | arena visible from the loading state on, in 4 of 4; still visible while fighting and when done |
+| First press fails (`?fail=1`) | error message and „Опитай пак“ over the arena |
+| Accessibility tree at idle | unchanged: heading, the hint, `Звук`, `Скорост ×1`, `Пропусни` [disabled], `Повтори` [disabled], `Нова битка` |
+| Regression | `requirements.mjs` 21 of 21; `x5-arena.mjs` 80 stage nodes, 2 GSAP children, camera at 0 after each of 3 battles; `seed-replay.mjs` the same 7 lines for two loads of `?seed=42`, 0 requests over 4 replays; 0 console errors besides Chrome's GL "ReadPixels" warnings |
