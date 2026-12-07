@@ -1,6 +1,6 @@
 # Optional plan — extras beyond the spec
 
-Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the rest are at the end). The task is for a job application; these extras are the owner's own additions. They start only after the core plan ([PLAN.md](PLAN.md), steps 1–9) is done, each in its own commit, and none may break a core requirement.
+Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list; on 2026-12-07 the owner added the rest (X5, X6, X7, X9, X10; see "Second round" at the end). The task is for a job application; these extras are the owner's own additions. They start only after the core plan ([PLAN.md](PLAN.md), steps 1–9) is done, each in its own commit, and none may break a core requirement.
 
 **Branch:** all extras go on `task/extras`, branched from the squashed `task/core` (owner decision 2026-12-06; see PLAN.md, Handover). The core branch never carries extras.
 
@@ -152,12 +152,80 @@ CI itself already existed on `task/core` (`ci.yml`: four Node jobs on Windows, m
 
 `docs/media/battle.gif`: `?seed=75` (Vulpix vs Squirtle, 4 turns, one crit, one super-effective hit), recorded with Playwright video at 960 × 540 (`.local/probe/e5-record.mjs`), trimmed to the 11.6 s from the click to 2 s after the win, 15 fps, 128-colour palette (ffmpeg `palettegen` + `paletteuse`, Bayer dither): 3.0 MB, under the 5 MB limit, so no MP4 was needed. A contact sheet of four frames was checked (slide-in, hit with "Много ефективно!", HP bars, winner line). The README shows it under the intro with an alt text.
 
-## Not picked (kept for later)
+## Second round: X5, X6, X7, X9, X10 (2026-12-07)
 
-| # | Extra | Note |
-|---|---|---|
-| X5 | Drawn arena + ground shadows | 30 min |
-| X6 | Battle log on the stage | 30 min; mirrors the aria-live text |
-| X7 | Pokémon cries from PokeAPI (`cries.latest`, OGG) | 20 min; Safari OGG decode unverified |
-| X9 | Animated Black/White GIF sprites via `pixi.js/gif` | 45 min; departs from `front_default`/`back_default`, so off by default |
-| X10 | Prefetch the next pair during a battle | 20 min |
+Owner, 2026-12-07: all of the extras that were not picked before. Built in the order X10, X7, X5, X6, X9, one commit each on `task/extras`. Decisions: PLAN.md, "Working decisions — X5–X10". Browser checks: `.local/probe/x10-prefetch.mjs`, `x7-cries.mjs`, `x5-arena.mjs`, `x6-log.mjs`, `x9-gif.mjs` (results in the matching `.json`), headless Chrome, dev server on 5179. Screenshots: `~/.cache/screenshots/pokemon/x5-*`, `x6-*`, `x9-*`.
+
+### X10 — Prefetch the next pair
+
+The next seed is drawn in advance, so the next pair's data and sprites (and, with X7, its cries) load while the current battle plays. The API shares a request that is still running.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 133 of 133 (+3 `seedQueue`, +2 shared requests) |
+| Battle 1 (`?seed=42`) | its own 2 JSON + 2 sprites before "fighting"; the next pair's 2 JSON + 2 sprites during the fight |
+| Battles 2–4 | "loading" → "fighting" in 7, 4 and 3 ms; 4 requests each, all for the pair after it (none for its own) |
+
+### X7 — Pokémon cries
+
+Each fighter cries as it lands; the loser cries a little lower as it faints. Source: `cries.latest` (OGG), on the effects bus, so mute and „Пропусни“ apply.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 134 of 134 (+1 mapping test) |
+| Level | 5 cries measured with ffmpeg: peak 0 dBFS, mean −7.7 to −14.9 dB; `hit` has a mean of −21.1 dB, so cries play at 0.25 (−12 dB) |
+| Chrome, `?seed=42` | left cry, right cry, then the loser's at rate 0.85; all 3 decoded in time; the next pair's 2 cries prefetched |
+| Replay | the same 3 cries, 0 new cry requests |
+| „Пропусни“ during the entrance | only the loser's faint cry plays |
+| Firefox 159 (headless) | 7 of 7 sample cries decoded, including #25, whose `.ogg` file holds MP3 data |
+| Safari | not tested |
+
+### X5 — Drawn arena and ground shadows
+
+A floor, a horizon, floor lines and the two platforms (drawn by the arena, before the first battle too); a soft shadow at each fighter's feet that follows the jump, shrinks in the air and fades with the loser. Hits shake a camera that holds the arena and the battle.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 146 of 146 (+8 contrast pairs, +4 arena geometry) |
+| Contrast (light / dark) | text on floor 13.70 / 15.28; secondary text 5.35 / 6.91; crit 4.88 / 7.44; focus ring 4.52 / 6.25 |
+| Cleanup, 3 battles (one skipped mid-hit) | 77 stage nodes and 2 GSAP children after each; camera offset 0 after each |
+| Screenshots | idle, mid-jump and done at 1280 × 720 and 390 × 844, light and dark. The first version showed an empty floor with lines at idle; the platforms moved into the arena so it reads as a place |
+
+### X6 — Battle log on the stage
+
+The live region's lines (opening, each hit, a skip) in screen space between the lower platform and the controls bar, while fighting only; the newest line appears at impact, the one before it above in the secondary colour when there is room.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 149 of 149 (+3 `logBand`) |
+| Lines (`?seed=8`) | every line seen on stage is one of the live-region lines; hidden when idle and when done |
+| 1280 × 720 | newest and previous line; bottom at 644 px, bar top at 664 px |
+| 390 × 844 | newest line only (wrapped to two lines); bottom at 712 px, bar top at 732 px |
+| 640 × 360 @2x (200 %) | hidden: the first version wrapped over the left fighter, so the log now hides when its newest line does not fit |
+
+### X9 — Animated sprites (`?animated`, off by default)
+
+PokeAPI's Black/White animated GIFs, with the same left/right and mirror rule; a side without GIFs keeps its still sprite. The browser decodes them (`ImageDecoder`) and `pixi.js/gif` plays them. The first build used pixi's own decoder, which cut Machamp's legs off in the production check (PLAN.md F40), so the decoding moved to the browser.
+
+| Check | Result |
+|---|---|
+| `npm run check` | 151 of 151 (+2) |
+| GIF size | 4 Pokémon: the GIFs are cropped to the drawn Pokémon at the same pixel size as the still sprites (heights 46–89 px), so the same scale applies; the bottom edge goes on the ground line |
+| `?animated&seed=8` | both fighters are `GifSprite`s, frames advance; the right fighter's bottom on the ground line (82 px landscape, 95 px portrait) |
+| Two replays | 0 new GIF requests; the cached GIF data is not destroyed; still animating |
+| Ticker | 2 listeners while two GIFs play, still 2 after the replays |
+| Reduce motion | not playing, frame 0, 0 ticker listeners |
+| Machamp (`?animated&seed=42`) | whole in every frame and on its platform after the decoder change (pixi's decoder lost the legs) |
+| No `ImageDecoder` (Chrome with it deleted) | `?animated` plays with the still sprites: both `Sprite`, 0 GIF requests, 0 errors |
+| Firefox 159 (headless) | `ImageDecoder` present, decodes Machamp's GIF: 63 frames of 63 × 77 |
+| Build | the GIF player is its own 11.8 kB chunk; the main chunk only holds the dynamic import |
+
+### Regression after the second round
+
+| Probe | Result |
+|---|---|
+| `requirements.mjs` (one check per task requirement) | 21 of 21, 0 console errors. The probe had been failing on `task/extras` since E1 (it read `controller.lastIds`); it now reads the scene, measures the shake on the camera, and judges the first two API requests (X10 adds the next pair's at "fighting") |
+| `e3-audio.mjs` | the same sounds per battle as in E3 (tap 1, enter 1, attack 8, hit 5, crit 3, super 4, weak 4, faint 1, victory 1); skip, mute and reload as before; 0 errors |
+| `seed-replay.mjs` (E1) | two loads of `?seed=42`: the same 7 of 7 live-region lines; 5 replays: 0 requests, the same log, 80 stage nodes and 2 GSAP children each time (77 + the log and its two texts); keyboard replay; a new random seed after the `?seed` battle; the accessibility tree still lists the heading, the live line and the 5 buttons; 0 errors |
+| `f32-winner.mjs` | the winner line clears the winner's name, HP bar and sprite in 8 of 8 cases (1280 × 720, 640 × 360 @2x, 390 × 844, both winner sides, resize, theme switch) |
+| Production build at `/pokemon-battle/` (`e4-subpath.mjs`) | `?seed=42` and `?seed=42&animated` both play to "Machamp печели!": 11 of 11 sounds, 0 responses ≥ 400, 0 console errors |
