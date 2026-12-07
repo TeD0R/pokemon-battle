@@ -12,7 +12,8 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done:** onboarding commit `12045cf` pushed; PR #1 (`task/core` → `main`) opened only to run CI, all 5 jobs green. Not merged.
 - **Done (2026-12-07, owner request "fix findings in #1"):** the three review comments on PR #1 (F19–F31 below) fixed in one local commit on `task/core`, not pushed. Checks: "PR #1 review fixes — 2026-12-07" below. CI has not run on it yet (needs a push).
 - **Done (2026-12-07, owner "go"):** F32 (winner line over the winning upper fighter's name and HP bar) fixed in one local commit on `task/core`, not pushed. Checks: "F32 fix — 2026-12-07" below.
-- **Next:** wave 5 (EXTRAS on `task/extras`, see `docs/EXTRAS.md`). Merging PR #1 is the owner's call.
+- **Done (2026-12-07):** `task/core` pushed on the owner's request (`6b8df59..332ddf5`); CI run 47785090579: 4 of 5 jobs green, docker failed on a connection reset (F33). Fix in one local commit, not pushed.
+- **Next:** owner pushes the F33 fix so CI reruns; wave 5 continues on `task/extras`. Merging PR #1 is the owner's call.
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -329,3 +330,4 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F30 | 2026-12-07 | PR #1 review: empty `back_default` accepted as a sprite URL; inherited keys (`constructor`) matched in `SPECIAL_NAMES` and `TYPE_CHART` | fixed 2026-12-07: `''` → `null`; `Object.hasOwn`; tests |
 | F31 | 2026-12-07 | PR #1 review: handover said "nothing pushed" next to two pushes | fixed 2026-12-07 |
 | F32 | 2026-12-07 | Found during extra E1: when the right (upper) fighter won, the winner line at the top edge sat over its name and HP block: touching at 1280 × 720 ("Machamp печели!Machamp"), covering the HP bar at 200 % zoom (640 × 360). The core probes had only left winners at 200 % | fixed 2026-12-07: line at the edge on the loser's side (`winnerAnchor`); unit test with the worst-case winner box, browser check below |
+| F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); the real check is the next CI run, which needs a push |
