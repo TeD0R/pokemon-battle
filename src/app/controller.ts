@@ -26,7 +26,7 @@ export interface ControllerDeps {
   showSeed(seed: number | null): void;
   /** `Assets.load` for the two sprite URLs. */
   loadTextures(urls: string[]): Promise<Record<string, Texture>>;
-  /** Parent of the battle scene (the scaled world container). */
+  /** Parent of the battle scene, above the arena; hits shake it (the "camera"). */
   world: Container;
   status: StatusLayer;
   buttons: { newBattle: Button; speed: Button; skip: Button; replay: Button };
@@ -157,6 +157,7 @@ export class BattleController {
         this.d.theme(),
         this.d.reducedMotion(),
         this.d.audio,
+        this.d.world,
       );
       this.scene = scene;
       this.d.world.addChild(scene.root);

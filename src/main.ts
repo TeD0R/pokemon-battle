@@ -8,6 +8,7 @@ import { parseSeed, seedQueue } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
+import { Arena } from './view/Arena';
 import { SeedLabel } from './view/SeedLabel';
 import { drawSpeaker } from './view/icons';
 import { StatusLayer } from './view/StatusLayer';
@@ -163,6 +164,11 @@ async function main(): Promise<void> {
   app.stage.addChild(world, status, seedLabel, bar);
 
   let worldLayout: WorldLayout = layoutFor(pickOrientation(app.screen.width, app.screen.height));
+  // world (scaled to fit) > camera (shaken by hits) > arena, then each battle's scene.
+  const camera = new Container({ label: 'camera' });
+  const arena = new Arena(worldLayout, theme);
+  camera.addChild(arena);
+  world.addChild(camera);
 
   function relayout(): void {
     const w = app.screen.width;
@@ -178,7 +184,13 @@ async function main(): Promise<void> {
     const barTop = bar.layout(w, h, insets);
     seedLabel.layout(w, insets);
     // The layout (landscape / portrait) changes only between battles; mid-battle it only rescales.
-    if (!controller?.hasScene()) worldLayout = layoutFor(pickOrientation(w, h));
+    if (!controller?.hasScene()) {
+      const next = layoutFor(pickOrientation(w, h));
+      if (next !== worldLayout) {
+        worldLayout = next;
+        arena.draw(worldLayout, theme);
+      }
+    }
     const area = { x: insets.left, y: insets.top, width: w - insets.left - insets.right, height: barTop - insets.top };
     const fit = fitWorld(area, worldLayout);
     world.scale.set(fit.scale);
@@ -201,6 +213,7 @@ async function main(): Promise<void> {
     app.renderer.background.color = theme.background;
     for (const b of [newBattle, speed, skip, replay, sound]) b.applyTheme(theme);
     seedLabel.applyTheme(theme);
+    arena.draw(worldLayout, theme);
     status.applyTheme(theme);
     controller?.applyTheme(theme);
   }
@@ -214,7 +227,7 @@ async function main(): Promise<void> {
       seedLabel.seed = seed;
     },
     loadTextures: (urls) => Assets.load<Texture>(urls),
-    world,
+    world: camera,
     status,
     buttons: { newBattle, speed, skip, replay },
     announce,

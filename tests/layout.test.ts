@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWorld, flowRows, LANDSCAPE, pickOrientation, placeCentred, PORTRAIT, winnerAnchor } from '../src/view/layout';
+import { arenaGeometry, fitWorld, flowRows, groundOf, LANDSCAPE, pickOrientation, placeCentred, PORTRAIT, winnerAnchor } from '../src/view/layout';
 
 describe('pickOrientation', () => {
   it('portrait only when taller than wide', () => {
@@ -94,4 +94,31 @@ describe('winner line placement (F32)', () => {
       }
     }
   });
+});
+
+describe('arena (X5)', () => {
+  for (const layout of [LANDSCAPE, PORTRAIT]) {
+    it(`${layout.orientation}: both fighters stand on the floor, below the horizon`, () => {
+      const g = groundOf(layout);
+      const { horizonY } = arenaGeometry(layout);
+      for (const home of [layout.left, layout.right]) {
+        // The top of each platform is below the horizon, and each sprite's centre is above its feet.
+        expect(home.y + g.y - g.ry).toBeGreaterThan(horizonY);
+      }
+      expect(horizonY).toBeGreaterThan(0);
+      // The horizon passes behind the upper fighter (between its centre and its feet).
+      const upperY = Math.min(layout.left.y, layout.right.y);
+      expect(horizonY).toBeGreaterThan(upperY);
+      expect(horizonY).toBeLessThan(upperY + g.y);
+    });
+
+    it(`${layout.orientation}: floor lines lie inside the world, with gaps that grow towards the viewer`, () => {
+      const { horizonY, lines } = arenaGeometry(layout);
+      const ys = [horizonY, ...lines];
+      const gaps = ys.slice(1).map((y, i) => y - (ys[i] as number));
+      for (const gap of gaps) expect(gap).toBeGreaterThan(0);
+      for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThan(gaps[i - 1] as number);
+      expect(lines.at(-1)).toBeLessThan(layout.height);
+    });
+  }
 });

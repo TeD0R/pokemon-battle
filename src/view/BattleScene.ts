@@ -23,7 +23,7 @@ export interface SceneTextures {
  * the tracked tweens first, then destroys the objects (textures stay cached).
  */
 export class BattleScene {
-  /** Added to the world container; also the shake target. */
+  /** Added to the camera container, above the arena. */
   readonly root = new Container();
   private readonly fx = new Container();
   private readonly particles = new ParticlePool();
@@ -41,6 +41,8 @@ export class BattleScene {
     theme: Theme,
     reducedMotion: boolean,
     private readonly audio: AudioOut,
+    /** Holds the arena and this scene's root; the hits shake it. */
+    private readonly camera: Container,
   ) {
     this.root.label = 'battle-scene';
     this.views = {
@@ -54,7 +56,7 @@ export class BattleScene {
     const cry = (side: Side, rate?: number) => {
       if (!this.silent) audio.playCry(result[side].pokemon.cry, rate);
     };
-    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: this.root, layout, theme, reducedMotion, sound, cry };
+    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: camera, layout, theme, reducedMotion, sound, cry };
   }
 
   /** Slide in; once both stand, they start breathing (not under reduced motion). */
@@ -105,8 +107,11 @@ export class BattleScene {
       v.sprite.position.set(0, 0);
       v.sprite.alpha = 1;
       v.info.alpha = 1;
+      v.shadow.position.set(0, v.groundY);
+      v.shadow.scale.set(1);
+      v.shadow.alpha = 1;
     }
-    this.root.position.set(0, 0);
+    this.camera.position.set(0, 0);
     for (const child of this.fx.removeChildren()) child.destroy();
     this.particles.reset();
   }
@@ -120,6 +125,8 @@ export class BattleScene {
   destroy(): void {
     this.tracker.killAll();
     this.current = null;
+    // A shake killed half-way would leave the camera (which outlives the scene) offset.
+    this.camera.position.set(0, 0);
     this.root.destroy({ children: true });
   }
 

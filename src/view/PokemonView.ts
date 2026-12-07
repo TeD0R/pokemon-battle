@@ -1,16 +1,15 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import type { Fighter } from '../battle/types';
-import type { WorldLayout } from './layout';
+import { groundOf, SPRITE_SIZE, type WorldLayout } from './layout';
 import type { Theme } from './theme';
 import { HpBar } from './HpBar';
 import { FONT, worldTextResolution } from './fonts';
 import { opaqueTopRow } from './spriteBounds';
 
-const SPRITE_SIZE = 96; // PokeAPI sprites are 96 × 96
-
 /**
- * One fighter: a ground shadow, the sprite (anchor 0.5, so a mirrored sprite stays
- * in place) and an info block with the name and HP bar above it.
+ * One fighter: a soft shadow at its feet (it follows the sprite's jumps; the platform
+ * under it belongs to the arena, X5), the sprite (anchor 0.5, so a mirrored sprite stays in place) and an info block
+ * with the name and HP bar above it.
  * The container sits at the fighter's home position; effects move the children.
  * The sprite sits in `body`, whose pivot is on the ground line, so the idle breathing
  * (`body.scale.y`) keeps the feet planted while attacks move the sprite itself.
@@ -18,7 +17,10 @@ const SPRITE_SIZE = 96; // PokeAPI sprites are 96 × 96
 export class PokemonView extends Container {
   readonly sprite: Sprite;
   readonly body = new Container();
-  readonly ground = new Graphics();
+  readonly shadow = new Graphics();
+  /** The ground line (feet) below the view's origin; the shadow rests on it. */
+  readonly groundY: number;
+  private readonly platform: { rx: number; ry: number };
   readonly info = new Container();
   readonly hpBar: HpBar;
   private readonly nameText: Text;
@@ -36,10 +38,12 @@ export class PokemonView extends Container {
     this.sprite.anchor.set(0.5);
     this.sprite.scale.set(mirrored ? -this.spriteScale : this.spriteScale, this.spriteScale);
 
-    const half = (SPRITE_SIZE * this.spriteScale) / 2;
-    this.ground.position.set(0, half * 0.62);
-    this.body.position.set(0, this.ground.y);
-    this.body.pivot.set(0, this.ground.y);
+    const g = groundOf(layout);
+    this.groundY = g.y;
+    this.platform = { rx: g.rx, ry: g.ry };
+    this.shadow.position.set(0, g.y);
+    this.body.position.set(0, g.y);
+    this.body.pivot.set(0, g.y);
     this.body.addChild(this.sprite);
 
     this.nameText = new Text({
@@ -61,18 +65,18 @@ export class PokemonView extends Container {
     const infoY = Math.max(-home.y + 6, Math.round(contentTop - 8 - infoHeight));
     this.info.position.set(-layout.barWidth / 2, infoY);
 
-    this.addChild(this.ground, this.body, this.info);
-    this.drawGround(theme);
+    this.addChild(this.shadow, this.body, this.info);
+    this.drawShadow(theme);
   }
 
   applyTheme(theme: Theme): void {
     this.nameText.style.fill = theme.text;
     this.hpBar.applyTheme(theme);
-    this.drawGround(theme);
+    this.drawShadow(theme);
   }
 
-  private drawGround(theme: Theme): void {
-    const rx = (SPRITE_SIZE * this.spriteScale) / 2.6;
-    this.ground.clear().ellipse(0, 0, rx, rx * 0.22).fill(theme.ground);
+  private drawShadow(theme: Theme): void {
+    const { rx, ry } = this.platform;
+    this.shadow.clear().ellipse(0, 0, rx * 0.6, ry * 0.7).fill({ color: theme.shadow, alpha: theme.shadowAlpha });
   }
 }

@@ -48,6 +48,29 @@ export const PORTRAIT: WorldLayout = {
   textScale: 1.15,
 };
 
+/** PokeAPI sprites are 96 × 96. */
+export const SPRITE_SIZE = 96;
+
+/** A fighter's ground line (its feet) below its home point, and its platform's radii. */
+export function groundOf(layout: WorldLayout): { y: number; rx: number; ry: number } {
+  const size = SPRITE_SIZE * layout.spriteScale;
+  const rx = size / 2.6;
+  return { y: (size / 2) * 0.62, rx, ry: rx * 0.22 };
+}
+
+/**
+ * The drawn arena (X5): a horizon a little above the upper fighter's platform, so both
+ * fighters stand on the floor, and floor lines whose gaps grow towards the viewer.
+ */
+export function arenaGeometry(layout: WorldLayout): { horizonY: number; lines: number[] } {
+  const g = groundOf(layout);
+  const upperY = Math.min(layout.left.y, layout.right.y);
+  const horizonY = Math.round(upperY + g.y - g.ry * 3);
+  const depth = layout.height - horizonY;
+  const lines = [0.08, 0.22, 0.42, 0.68].map((f) => Math.round(horizonY + depth * f));
+  return { horizonY, lines };
+}
+
 export function pickOrientation(width: number, height: number): Orientation {
   return height > width ? 'portrait' : 'landscape';
 }

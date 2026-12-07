@@ -16,7 +16,7 @@ export interface FxContext {
   fx: Container;
   /** Pooled sparks for the hit burst (under the numbers). */
   particles: ParticlePool;
-  /** Shaken on every hit (harder on a crit); at rest its offset is 0. */
+  /** Shaken on every hit (harder on a crit): the camera, so the arena shakes too. At rest its offset is 0. */
   shakeTarget: Container;
   layout: WorldLayout;
   theme: Theme;
@@ -128,15 +128,22 @@ export function turnTimeline(
     .to(attacker.sprite, { x: tx, duration: 0.26, ease: 'power1.in' }, 0.12)
     .to(attacker.sprite, { y: ty / 2 - 40, duration: 0.13, ease: 'power1.out' }, 0.12)
     .to(attacker.sprite, { y: ty, duration: 0.13, ease: 'power1.in' }, 0.25)
+    // The shadow stays on the ground under the sprite: it follows the wind-up and the jump
+    // without the arc, and shrinks and fades while the sprite is in the air (X5).
+    .to(attacker.shadow, { x: -tx * 0.08, y: attacker.groundY - ty * 0.08, duration: 0.12, ease: 'power1.out' }, 0)
+    .to(attacker.shadow, { x: tx, y: attacker.groundY + ty, duration: 0.26, ease: 'power1.in' }, 0.12)
+    .to(attacker.shadow.scale, { x: 0.7, y: 0.7, duration: 0.13, ease: 'power1.out', yoyo: true, repeat: 1 }, 0.12)
+    .to(attacker.shadow, { alpha: 0.55, duration: 0.13, ease: 'power1.out', yoyo: true, repeat: 1 }, 0.12)
     .addLabel('contact', 0.38)
     // Everything below reacts after the hold, so the contact frame reads.
     .addLabel('hit', 0.38 + (ctx.reducedMotion ? 0 : HIT_STOP))
     .call(() => ctx.sound(turn.crit ? 'crit' : 'hit', feel.rate), undefined, 'contact')
-    .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit');
+    .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit')
+    .to(attacker.shadow, { x: 0, y: attacker.groundY, duration: 0.3, ease: 'power2.out' }, 'hit');
 
   // Defender: blink (6 half-cycles end back at alpha 1) and a small recoil.
   tl.to(defender.sprite, { alpha: 0.15, duration: 0.06, repeat: 5, yoyo: true, ease: 'none' }, 'hit').to(
-    defender.sprite,
+    [defender.sprite, defender.shadow],
     { x: away * 14, duration: 0.08, repeat: 1, yoyo: true, ease: 'power1.out' },
     'hit',
   );
@@ -197,8 +204,8 @@ export function faintTimeline(loser: PokemonView, side: Side, ctx: FxContext): g
   const tl = gsap.timeline();
   tl.call(() => ctx.cry(side, 0.85), undefined, 0)
     .call(() => ctx.sound('faint'), undefined, 0.2).to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
+    .to(loser.shadow, { alpha: 0, duration: 0.5, ease: 'power2.in' }, 0.2)
     .to(loser.info, { alpha: 0, duration: 0.4 }, 0.35)
-    .to(loser.ground, { alpha: 0.25, duration: 0.5 }, 0.35)
     .set({}, {}, '+=0.15');
   return tl;
 }
