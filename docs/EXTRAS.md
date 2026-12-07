@@ -14,7 +14,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 | E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
 | E3 🟡 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
 | E4 🟡 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
-| E5 | X8 README GIF | records the final look | E2, E3 |
+| E5 ✅ | X8 README GIF | records the final look | E2, E3 |
 
 ## E1 — Seeded battles and replay (X3, ~30 min)
 
@@ -143,6 +143,10 @@ CI itself already existed on `task/core` (`ci.yml`: four Node jobs on Windows, m
 
 - Record one full battle with Playwright video at 960 × 540, convert with ffmpeg (palette pass) to a GIF under 5 MB, or an MP4 linked from the README if the GIF is too large.
 - Stored in `docs/media/`, referenced from the README. Screenshots used for checks stay in `~/.cache/screenshots/pokemon/`, never in the repo.
+
+### E5 done — 2026-12-07
+
+`docs/media/battle.gif`: `?seed=75` (Vulpix vs Squirtle, 4 turns, one crit, one super-effective hit), recorded with Playwright video at 960 × 540 (`.local/probe/e5-record.mjs`), trimmed to the 11.6 s from the click to 2 s after the win, 15 fps, 128-colour palette (ffmpeg `palettegen` + `paletteuse`, Bayer dither): 3.0 MB, under the 5 MB limit, so no MP4 was needed. A contact sheet of four frames was checked (slide-in, hit with "Много ефективно!", HP bars, winner line). The README shows it under the intro with an alt text.
 
 ## Not picked (kept for later)
 

@@ -6,6 +6,8 @@
 
 Press **„Нова битка“** and two random Pokémon (ids 1–151, from [PokeAPI](https://pokeapi.co/)) fight until one faints. Everything on screen is drawn with **PixiJS v8** and animated with **GSAP**; no game engine.
 
+![One battle, Vulpix against Squirtle (seed 75): both slide in, trade four hits with damage numbers and a "super effective" word, and Squirtle wins.](docs/media/battle.gif)
+
 ## Run
 
 Pick one of the three ways below. The commands are the same in PowerShell (Windows), Terminal (macOS) and any Linux shell.
