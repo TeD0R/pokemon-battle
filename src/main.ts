@@ -1,13 +1,13 @@
 // Entry point: Pixi application, world container, controls, resize and theme wiring.
 import { gsap } from 'gsap';
 import { Application, Assets, Container, Text, TextureStyle, type Texture } from 'pixi.js';
-import { createPokeApi, pickTwoIds } from './api/pokeapi';
-import { defaultRng, mulberry32 } from './battle/rng';
-import type { Rng } from './battle/types';
+import { createPokeApi } from './api/pokeapi';
 import { BattleController } from './app/controller';
+import { parseSeed, randomSeed } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
+import { SeedLabel } from './view/SeedLabel';
 import { StatusLayer } from './view/StatusLayer';
 import { setWorldTextResolution } from './view/fonts';
 import { prefersReducedMotion, watchTheme, type Theme } from './view/theme';
@@ -20,18 +20,14 @@ interface DevFlags {
   fail: number;
   /** `?forceMirror`: left fighter uses its mirrored front sprite. */
   forceMirror: boolean;
-  /** `?seed=N`: deterministic pair and battle. */
-  seed: number | null;
 }
 
 function readDevFlags(): DevFlags {
   const q = new URLSearchParams(location.search);
-  if (!import.meta.env.DEV) return { fail: 0, forceMirror: false, seed: null };
-  const seed = q.get('seed');
+  if (!import.meta.env.DEV) return { fail: 0, forceMirror: false };
   return {
     fail: Number(q.get('fail') ?? 0) || 0,
     forceMirror: q.has('forceMirror'),
-    seed: seed !== null && seed !== '' && Number.isFinite(Number(seed)) ? Number(seed) : null,
   };
 }
 
@@ -56,6 +52,8 @@ function createSafeAreaReader(): () => Insets {
 
 async function main(): Promise<void> {
   const flags = readDevFlags();
+  // `?seed=N` (every build, not only dev): the first battle is that one, so it can be shared.
+  let urlSeed = parseSeed(new URLSearchParams(location.search).get('seed'));
   const statusLine = document.getElementById('status');
   const announce = (text: string) => {
     if (statusLine) statusLine.textContent = text;
@@ -100,7 +98,6 @@ async function main(): Promise<void> {
         }
       : {},
   );
-  const rng: Rng = flags.seed !== null ? mulberry32(flags.seed) : defaultRng;
 
   // The controller is created below; the buttons call it through this reference.
   let controller: BattleController | null = null;
@@ -120,9 +117,11 @@ async function main(): Promise<void> {
     onPress: () => controller?.toggleSpeed(),
   });
   const skip = new Button({ label: 'Пропусни', kind: 'secondary', theme, onPress: () => controller?.skip() });
-  // Primary action trailing (HIG); on a narrow screen it wraps to its own row nearest the thumb.
-  const bar = new ControlsBar([speed, skip, newBattle]);
-  app.stage.addChild(world, status, bar);
+  const replay = new Button({ label: 'Повтори', kind: 'secondary', theme, onPress: () => controller?.replay() });
+  // Primary action trailing (HIG); on a narrow screen it wraps to the bottom row, nearest the thumb.
+  const bar = new ControlsBar([speed, skip, replay, newBattle]);
+  const seedLabel = new SeedLabel(theme);
+  app.stage.addChild(world, status, seedLabel, bar);
 
   let worldLayout: WorldLayout = layoutFor(pickOrientation(app.screen.width, app.screen.height));
 
@@ -138,6 +137,7 @@ async function main(): Promise<void> {
     }
     const insets = readInsets();
     const barTop = bar.layout(w, h, insets);
+    seedLabel.layout(w, insets);
     // The layout (landscape / portrait) changes only between battles; mid-battle it only rescales.
     if (!controller?.hasScene()) worldLayout = layoutFor(pickOrientation(w, h));
     const area = { x: insets.left, y: insets.top, width: w - insets.left - insets.right, height: barTop - insets.top };
@@ -160,19 +160,26 @@ async function main(): Promise<void> {
     // the background is set from the current theme right after init.
     if (!app.renderer) return;
     app.renderer.background.color = theme.background;
-    for (const b of [newBattle, speed, skip]) b.applyTheme(theme);
+    for (const b of [newBattle, speed, skip, replay]) b.applyTheme(theme);
+    seedLabel.applyTheme(theme);
     status.applyTheme(theme);
     controller?.applyTheme(theme);
   }
 
   controller = new BattleController({
     api,
-    rng,
-    pickIds: () => pickTwoIds(rng),
+    nextSeed: () => {
+      const seed = urlSeed ?? randomSeed();
+      urlSeed = null;
+      return seed;
+    },
+    showSeed: (seed) => {
+      seedLabel.seed = seed;
+    },
     loadTextures: (urls) => Assets.load<Texture>(urls),
     world,
     status,
-    buttons: { newBattle, speed, skip },
+    buttons: { newBattle, speed, skip, replay },
     announce,
     chooseLayout: () => {
       relayout();

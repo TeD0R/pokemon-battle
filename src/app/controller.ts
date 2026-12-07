@@ -2,26 +2,29 @@ import { gsap } from 'gsap';
 import type { Container, Texture } from 'pixi.js';
 import { pickSprites, type PokeApi } from '../api/pokeapi';
 import { simulateBattle } from '../battle/engine';
-import type { Rng, Side } from '../battle/types';
+import type { Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
 import type { Button } from '../view/Button';
 import { winnerAnchor, type Anchor, type WorldLayout } from '../view/layout';
 import type { StatusLayer } from '../view/StatusLayer';
 import type { Theme } from '../view/theme';
 import { errorMessage, startAnnouncement, turnAnnouncement, type FailPhase } from './messages';
+import { planBattle } from './seed';
 
 export type BattleState = 'idle' | 'loading' | 'fighting' | 'done' | 'error';
 
 export interface ControllerDeps {
   api: PokeApi;
-  rng: Rng;
-  pickIds(): [number, number];
+  /** Seed for the next „Нова битка“ (the `?seed` one first, then random ones). */
+  nextSeed(): number;
+  /** Shows the seed of the battle on screen; null hides it. */
+  showSeed(seed: number | null): void;
   /** `Assets.load` for the two sprite URLs. */
   loadTextures(urls: string[]): Promise<Record<string, Texture>>;
   /** Parent of the battle scene (the scaled world container). */
   world: Container;
   status: StatusLayer;
-  buttons: { newBattle: Button; speed: Button; skip: Button };
+  buttons: { newBattle: Button; speed: Button; skip: Button; replay: Button };
   /** Writes to the aria-live status line. */
   announce(text: string): void;
   /** Fixes the world layout for the battle that is about to start. */
@@ -43,7 +46,8 @@ export class BattleController {
   private state: BattleState = 'idle';
   private gen = 0;
   private scene: BattleScene | null = null;
-  private lastIds: [number, number] | null = null;
+  /** Seed of the battle on screen; retry and replay run it again. */
+  private lastSeed: number | null = null;
   private skipRequested = false;
   private fast = false;
 
@@ -59,16 +63,30 @@ export class BattleController {
     return this.scene !== null;
   }
 
-  /** "Нова битка": a new random pair. Locked while loading or fighting. */
-  newBattle(): void {
-    if (this.state === 'loading' || this.state === 'fighting') return;
-    void this.start(this.d.pickIds());
+  /** Seed of the battle on screen, or null before the first one. */
+  get currentSeed(): number | null {
+    return this.lastSeed;
   }
 
-  /** "Опитай пак": the same pair again; the API cache skips whichever one already loaded. */
+  /** "Нова битка": a new seed, so a new pair. Locked while loading or fighting. */
+  newBattle(): void {
+    if (this.state === 'loading' || this.state === 'fighting') return;
+    void this.start(this.d.nextSeed());
+  }
+
+  /** "Опитай пак": the same seed, so the same pair; the API cache skips whichever one already loaded. */
   retry(): void {
-    if (this.state !== 'error' || !this.lastIds) return;
-    void this.start(this.lastIds);
+    if (this.state !== 'error' || this.lastSeed === null) return;
+    void this.start(this.lastSeed);
+  }
+
+  /**
+   * "Повтори": the finished battle again, with the same turns and animations. Same seed →
+   * same pair and rolls; both Pokémon and sprites come from the caches, so nothing is fetched.
+   */
+  replay(): void {
+    if (this.state !== 'done' || this.lastSeed === null) return;
+    void this.start(this.lastSeed, true);
   }
 
   /** "Пропусни": finish the running animation, then jump to the result. */
@@ -93,10 +111,10 @@ export class BattleController {
     this.scene?.applyTheme(theme);
   }
 
-  private async start(ids: [number, number]): Promise<void> {
+  private async start(seed: number, isReplay = false): Promise<void> {
     const myGen = ++this.gen;
     const stale = () => this.gen !== myGen;
-    this.lastIds = ids;
+    this.lastSeed = seed;
     this.skipRequested = false;
 
     let phase: FailPhase = 'fetch';
@@ -105,9 +123,12 @@ export class BattleController {
       this.setState('loading');
       this.scene?.destroy();
       this.scene = null;
-      this.d.announce('Зареждане на два покемона…');
+      this.d.showSeed(seed);
+      this.d.announce(isReplay ? 'Повторение на битката…' : 'Зареждане на два покемона…');
 
-      const [left, right] = await this.d.api.fetchPair(ids);
+      // Fresh rng from the seed every time, so a retry or replay rolls exactly the same battle.
+      const plan = planBattle(seed);
+      const [left, right] = await this.d.api.fetchPair(plan.ids);
       if (stale()) return;
 
       phase = 'sprites';
@@ -119,7 +140,7 @@ export class BattleController {
       if (!leftTex || !rightTex) throw new Error('Sprite texture missing after load');
 
       phase = 'battle';
-      const result = simulateBattle(left, right, this.d.rng);
+      const result = simulateBattle(left, right, plan.rng);
       const layout = this.d.chooseLayout();
       const scene = new BattleScene(
         result,
@@ -131,7 +152,7 @@ export class BattleController {
       this.scene = scene;
       this.d.world.addChild(scene.root);
       this.setState('fighting');
-      this.d.announce(startAnnouncement(result));
+      this.d.announce(startAnnouncement(result, seed));
 
       await scene.enter();
       if (stale()) return;
@@ -172,10 +193,11 @@ export class BattleController {
   /** `detail`: winner name or error message; `anchor`: where the winner line goes. */
   private setState(state: BattleState, detail = '', anchor: Anchor = { x: 0.5, y: 0.5 }): void {
     this.state = state;
-    const { newBattle, skip } = this.d.buttons;
+    const { newBattle, skip, replay } = this.d.buttons;
     newBattle.enabled = state !== 'loading' && state !== 'fighting';
     newBattle.label = state === 'loading' ? 'Зареждане…' : 'Нова битка';
     skip.enabled = state === 'fighting';
+    replay.enabled = state === 'done';
 
     switch (state) {
       case 'idle':

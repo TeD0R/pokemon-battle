@@ -13,7 +13,8 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done (2026-12-07, owner request "fix findings in #1"):** the three review comments on PR #1 (F19–F31 below) fixed in one local commit on `task/core`, not pushed. Checks: "PR #1 review fixes — 2026-12-07" below. CI has not run on it yet (needs a push).
 - **Done (2026-12-07, owner "go"):** F32 (winner line over the winning upper fighter's name and HP bar) fixed in one local commit on `task/core`, not pushed. Checks: "F32 fix — 2026-12-07" below.
 - **Done (2026-12-07):** `task/core` pushed on the owner's request (`6b8df59..332ddf5`); CI run 47785090579: 4 of 5 jobs green, docker failed on a connection reset (F33). Fix in one local commit, not pushed.
-- **Next:** owner pushes the F33 fix so CI reruns; wave 5 continues on `task/extras`. Merging PR #1 is the owner's call.
+- **Done (2026-12-07, owner "go"):** `task/extras` branched from `task/core`; E1 (seeded battles + replay) in one local commit, not pushed. Checks: EXTRAS.md, "E1 done — 2026-12-07".
+- **Next:** E2 game feel (EXTRAS.md) on `task/extras`. Owner: push the F33 fix so CI reruns. Merging PR #1 is the owner's call.
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -144,6 +145,14 @@ Working decisions taken while building (2026-12-06; each keeps the plan's intent
 - CI (2026-12-06) runs on pull requests and on demand only, not on every push: macOS and Windows runners use more of a private repo's Actions minutes. Reverse: add `push:` to the triggers.
 - `.nvmrc` = 24 (current LTS; the engines floor stays 22.12), `.gitattributes` forces LF so Windows checkouts keep the Makefile, Dockerfile and shell lines working.
 - Dev flags: `?fail=N` fails the first N requests (so "Опитай пак" can be seen recovering), `?seed=N` added for repeatable battles; all flags only under `import.meta.env.DEV`.
+
+Working decisions — E1 (2026-12-07):
+
+- **One seed per battle, replanned each time.** `planBattle(seed)` builds a fresh mulberry32, picks the ids with it and hands the same rng to `simulateBattle`. „Опитай пак“ and „Повтори“ replan from the stored seed instead of keeping the `BattleResult`, so all three paths share one code path and the caches make the replay fetch-free. Reverse: keep the last `BattleResult` and textures in the controller and play them again.
+- **`?seed` works in production builds too** (it was a dev flag): the point of E1 is sharing and reporting a battle, which needs the deployed build. `?fail` and `?forceMirror` stay dev-only. Reverse: move it back into `readDevFlags`.
+- **The URL seed is used once**, for the first battle; every later „Нова битка“ draws a random seed in 10000–99999 (five digits, easy to read out; more seeds than the 22 650 ordered pairs). The URL is not rewritten after each battle. Reverse: `history.replaceState` with `?seed=N` at battle start.
+- **Seed label:** screen space, top trailing corner inside the safe area, 13 px, `textSecondary` (contrast already tested); hidden until the first battle, kept in the error state so a failure can be reported. Text "seed N" as EXTRAS.md words it, not translated. The start announcement ends with the same "seed N." for screen readers.
+- **„Повтори“** is secondary, between „Пропусни“ and „Нова битка“ (primary stays trailing); enabled only in `done`; the live region says "Повторение на битката…" instead of "Зареждане на два покемона…".
 
 ## Extras
 

@@ -38,7 +38,9 @@ export function turnAnnouncement(turn: TurnEvent, result: BattleResult): string 
   return `${text}. ${defender}: ${turn.hpAfter} HP.`;
 }
 
-export function startAnnouncement(result: BattleResult): string {
+/** E.g. "Pikachu срещу Mr. Mime. Pikachu атакува пръв. seed 48213." — the seed the screen shows too. */
+export function startAnnouncement(result: BattleResult, seed?: number): string {
   const first = result[result.first].pokemon.displayName;
-  return `${result.left.pokemon.displayName} срещу ${result.right.pokemon.displayName}. ${first} атакува пръв.`;
+  const text = `${result.left.pokemon.displayName} срещу ${result.right.pokemon.displayName}. ${first} атакува пръв.`;
+  return seed === undefined ? text : `${text} seed ${seed}.`;
 }

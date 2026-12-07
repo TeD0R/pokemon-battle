@@ -10,7 +10,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 
 | Step | Extra | Why this position | Depends on |
 |---|---|---|---|
-| E1 | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
+| E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
 | E2 | X4 Game feel | builds on the effects in core step 6 | core step 6 |
 | E3 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
 | E4 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
@@ -21,6 +21,25 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 - `?seed=<n>` seeds one RNG that picks the pair **and** drives the battle, so the same seed gives the same Pokémon and the same turns. Without `?seed`, a random seed is drawn and shown small in a corner ("seed 48213"), so any battle can be shared or reported.
 - "Повтори" (Pixi button, secondary style, enabled only when a battle has finished) replays the stored result with the same animations; no new fetch (cache).
 - **Checks:** unit test — the same seed gives the same ids and identical `TurnEvent[]`, a different seed differs; browser probe — two loads of `?seed=42` produce the same battle log; replay leaves the cleanup counts at baseline.
+
+### E1 done — 2026-12-07
+
+Built as planned; the choices the plan left open are in PLAN.md, "Working decisions — E1". Browser checks: `.local/probe/seed-replay.mjs` (results in `seed-replay.json`) and `e1-prod.mjs`, headless Chrome, dev server on 5179. Screenshots: `~/.cache/screenshots/pokemon/e1-*.png`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 105 of 105 tests (7 files; +8 `tests/seed.test.ts`, +2 `startAnnouncement`); 110 of 110 after the rebase onto the F32 fix |
+| Same seed → same ids and identical `TurnEvent[]`; 42 vs 43 differ | unit tests pass; 500 seeds give > 450 distinct pairs, all distinct ids in 1..151 |
+| Two loads of `?seed=42` | identical aria-live log, 7 of 7 lines ("Cloyster срещу Machamp … seed 42." → "Machamp печели!") |
+| „Повтори“ (real mouse click) | log identical to the first battle after its first line ("Повторение на битката…" instead of "Зареждане…"); 0 requests to PokeAPI or the sprite host over 5 replays |
+| Cleanup after replays | 46 stage nodes and 0 GSAP children after the first battle, after one replay and after 4 more (46 = 41 before E1 + the new button and the seed label) |
+| Keyboard | focus „Повтори“ + Enter starts the replay; focus stays on it |
+| Seed label | hidden when idle; "seed 42" during and after the battle and in the error state (`?fail=1`); „Опитай пак“ then plays the seed-42 battle |
+| „Нова битка“ after a `?seed` battle | new random five-digit seed (e.g. 66580), shown and announced |
+| After the rebase onto the F32 fix | `.local/probe/f32-winner.mjs` on this branch: the winner line clears the winner's sprite and info and the seed label in 8 of 8 cases (1280 × 720, 640 × 360 @2x, 390 × 844, both winner sides, resize and theme switch) |
+| Production build (`vite preview`) | `?seed=42` plays the same Cloyster vs Machamp battle; no dev handle exposed |
+| Accessibility tree | idle: `button "Повтори" [disabled]` between „Пропусни“ and „Нова битка“; done: enabled; replaying: disabled, „Нова битка“ disabled |
+| Screenshots | 1280 × 720 light and dark (done), 390 × 844 light and dark (done; buttons in two rows: Скорост, Пропусни / Повтори, Нова битка), 640 × 360 @2x (200 % zoom), error state |
 
 ## E2 — Game feel (X4, ~1–1.5 h)
 

@@ -62,6 +62,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 - **Type effectiveness** uses the attacker's best type against the defender's (dual types multiply), applied *before* `max(1, …)`. Applying it after would let a Normal-type attacker deal 0 to a Ghost forever; with the multiplier at 1 the formula is exactly the one in the task. So an immune hit still deals 1, and the game calls it "Почти без ефект…" (almost no effect).
 - **„Опитай пак“** retries the same pair; only the request that failed is sent again. „Нова битка“ picks a new pair.
+- **Seeded battles (extra):** one number, the seed, picks the pair and every roll of the battle (`src/app/seed.ts`). It shows small in the top corner („seed 48213“) and in the start announcement; open `?seed=48213` to get that exact battle again, in dev and production builds. „Повтори“ replays a finished battle from its seed, with the same turns and animations; both Pokémon and their sprites come from the caches, so nothing is fetched.
 - **Buttons are drawn with PixiJS** and use Pixi's accessibility layer, so they work with Tab, Enter and Space and are announced by screen readers. An `aria-live` line announces loading, each turn, errors and the winner.
 - **Layout:** the battlefield is a fixed virtual world (800 × 450, or 450 × 800 in portrait) scaled to fit; the buttons stay in screen space at 44 px. Landscape or portrait is chosen between battles; rotating mid-battle only rescales.
 - **Light and dark** follow the system setting; a unit test checks the contrast of every colour pair. Under *reduce motion* a crit flashes instead of shaking the scene.
@@ -74,4 +75,4 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 ## Dev flags
 
-Only in `npm run dev`: `?seed=42` (repeatable pair and battle), `?fail=1` (the first request fails like a dropped connection), `?forceMirror` (left fighter uses its mirrored front sprite).
+Only in `npm run dev`: `?fail=1` (the first request fails like a dropped connection), `?forceMirror` (left fighter uses its mirrored front sprite). `?seed=N` works in every build (see Decisions).
