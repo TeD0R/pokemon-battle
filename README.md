@@ -34,7 +34,7 @@ docker compose --profile prod up --build web    # production build behind nginx:
 docker compose --profile prod down              # stop
 ```
 
-Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`, or on any system put the line `DEV_PORT=5174` in a `.env` file next to `compose.yaml` (Compose reads it; the file is gitignored). The container keeps its own Linux `node_modules`, so it never clashes with one installed on the host.
+Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up` in a macOS or Linux shell, or on any system put the line `DEV_PORT=5174` in a `.env` file next to `compose.yaml` (Compose reads it; the file is gitignored). The container keeps its own Linux `node_modules`, so it never clashes with one installed on the host.
 
 ### With make (shortcuts for the commands above)
 
@@ -48,7 +48,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 ## Structure
 
-`src/battle/` is the battle logic: damage, crits, turn order, type effectiveness and a `simulateBattle()` that precomputes every turn from an injected random source. It imports neither PixiJS nor GSAP, and a guard test enforces that. Its type chart is generated from PokeAPI by `scripts/gen-type-chart.mjs`. `src/api/` fetches both Pokémon in parallel with `Promise.all`, with a timeout and HTTP-status checks, maps the JSON and caches successful results. `src/view/` holds the Pixi pieces (fighter, HP bar, buttons, status panel) and the GSAP effects, each returning a timeline that the caller awaits. `src/app/controller.ts` runs the flow (idle → loading → fighting → done or error) with `async`/`await`, and `src/main.ts` wires the Pixi application, resizing and the light/dark theme.
+`src/battle/` is the battle logic: damage, crits, turn order, type effectiveness and a `simulateBattle()` that precomputes every turn from an injected random source. It imports neither PixiJS nor GSAP (a guard test enforces that), and its type chart is generated from PokeAPI by `scripts/gen-type-chart.mjs`. `src/api/` fetches both Pokémon in parallel with `Promise.all`, with a timeout and HTTP-status checks, maps the JSON and caches successful results. `src/view/` holds the Pixi pieces (fighter, HP bar, buttons, status panel) and the GSAP effects, each returning a timeline that the caller awaits. `src/app/controller.ts` runs the flow (idle → loading → fighting → done or error) with `async`/`await`, and `src/main.ts` wires the Pixi application, resizing and the light/dark theme.
 
 ## What the task asked for, and where
 
