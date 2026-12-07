@@ -4,7 +4,7 @@ import { Application, Assets, Container, Text, TextureStyle, type Texture } from
 import { createPokeApi } from './api/pokeapi';
 import { BattleController } from './app/controller';
 import { AudioEngine } from './audio/AudioEngine';
-import { parseSeed, randomSeed } from './app/seed';
+import { parseSeed, seedQueue } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
@@ -64,7 +64,7 @@ function createSafeAreaReader(): () => Insets {
 async function main(): Promise<void> {
   const flags = readDevFlags();
   // `?seed=N` (every build, not only dev): the first battle is that one, so it can be shared.
-  let urlSeed = parseSeed(new URLSearchParams(location.search).get('seed'));
+  const seeds = seedQueue(parseSeed(new URLSearchParams(location.search).get('seed')));
   const statusLine = document.getElementById('status');
   const announce = (text: string) => {
     if (statusLine) statusLine.textContent = text;
@@ -208,11 +208,8 @@ async function main(): Promise<void> {
   controller = new BattleController({
     api,
     audio,
-    nextSeed: () => {
-      const seed = urlSeed ?? randomSeed();
-      urlSeed = null;
-      return seed;
-    },
+    nextSeed: seeds.next,
+    peekSeed: seeds.peek,
     showSeed: (seed) => {
       seedLabel.seed = seed;
     },

@@ -3,7 +3,7 @@ import type { Container, Texture } from 'pixi.js';
 import { pickSprites, type PokeApi } from '../api/pokeapi';
 import type { AudioOut } from '../audio/sounds';
 import { simulateBattle } from '../battle/engine';
-import type { Side } from '../battle/types';
+import type { Pokemon, Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
 import type { Button } from '../view/Button';
 import { winnerAnchor, type Anchor, type WorldLayout } from '../view/layout';
@@ -20,6 +20,8 @@ export interface ControllerDeps {
   audio: AudioOut;
   /** Seed for the next „Нова битка“ (the `?seed` one first, then random ones). */
   nextSeed(): number;
+  /** The seed `nextSeed()` returns next, without using it (X10 prefetch). */
+  peekSeed(): number;
   /** Shows the seed of the battle on screen; null hides it. */
   showSeed(seed: number | null): void;
   /** `Assets.load` for the two sprite URLs. */
@@ -135,7 +137,7 @@ export class BattleController {
       if (stale()) return;
 
       phase = 'sprites';
-      const picked = pickSprites(this.d.forceMirror ? { ...left, back: null } : left);
+      const picked = this.pickSprites(left, right);
       const textures = await this.d.loadTextures([picked.left, right.front]);
       if (stale()) return;
       const leftTex = textures[picked.left];
@@ -158,6 +160,8 @@ export class BattleController {
       this.setState('fighting');
       this.d.audio.startMusic();
       this.d.announce(startAnnouncement(result, seed));
+      // This battle has what it needs; the next one loads in the background meanwhile.
+      void this.prefetch(this.d.peekSeed());
 
       await scene.enter();
       if (stale()) return;
@@ -197,6 +201,26 @@ export class BattleController {
       if (!stale() && (this.state === 'loading' || this.state === 'fighting')) {
         this.setState('error', errorMessage(null, 'battle'));
       }
+    }
+  }
+
+  private pickSprites(left: Pokemon, right: Pokemon): { left: string; mirrored: boolean; right: string } {
+    const picked = pickSprites(this.d.forceMirror ? { ...left, back: null } : left);
+    return { ...picked, right: right.front };
+  }
+
+  /**
+   * X10: the pair of the next „Нова битка“ (data and sprites) loads while this battle plays,
+   * so the next one starts at once. A failure is ignored here: the API caches successes
+   * only, so the battle itself loads again and reports the error.
+   */
+  private async prefetch(seed: number): Promise<void> {
+    try {
+      const [left, right] = await this.d.api.fetchPair(planBattle(seed).ids);
+      const picked = this.pickSprites(left, right);
+      await this.d.loadTextures([picked.left, picked.right]);
+    } catch {
+      // Ignored on purpose (see above).
     }
   }
 

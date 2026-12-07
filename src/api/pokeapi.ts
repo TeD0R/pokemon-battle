@@ -149,11 +149,20 @@ export function createPokeApi(opts: PokeApiOptions = {}): PokeApi {
   const timeoutMs = opts.timeoutMs ?? 8000;
   const baseUrl = opts.baseUrl ?? 'https://pokeapi.co/api/v2';
   const cache = new Map<number, Pokemon>();
+  /** Requests still running, so a second caller (a prefetch, then the battle) shares one. */
+  const inflight = new Map<number, Promise<Pokemon>>();
 
-  async function fetchPokemon(id: number): Promise<Pokemon> {
+  function fetchPokemon(id: number): Promise<Pokemon> {
     const cached = cache.get(id);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) return Promise.resolve(cached);
+    const running = inflight.get(id);
+    if (running !== undefined) return running;
+    const request = load(id).finally(() => inflight.delete(id));
+    inflight.set(id, request);
+    return request;
+  }
 
+  async function load(id: number): Promise<Pokemon> {
     let res: Response;
     try {
       res = await fetchFn(`${baseUrl}/pokemon/${id}`, {

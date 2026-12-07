@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mapPokemon } from '../src/api/pokeapi';
-import { MAX_SEED, parseSeed, planBattle, randomSeed } from '../src/app/seed';
+import { MAX_SEED, parseSeed, planBattle, randomSeed, seedQueue } from '../src/app/seed';
 import { simulateBattle } from '../src/battle/engine';
 import pikachuJson from './fixtures/pokemon-25.json';
 import mrMimeJson from './fixtures/pokemon-122.json';
@@ -84,5 +84,32 @@ describe('randomSeed', () => {
       const s = randomSeed();
       expect(parseSeed(String(s))).toBe(s);
     }
+  });
+});
+
+describe('seedQueue (X10)', () => {
+  it('gives the ?seed one first, then drawn ones; peek shows the next without using it', () => {
+    const drawn = [111, 222, 333];
+    const q = seedQueue(42, () => drawn.shift() ?? -1);
+    expect(q.peek()).toBe(42);
+    expect(q.peek()).toBe(42);
+    expect(q.next()).toBe(42);
+    expect(q.peek()).toBe(111);
+    expect(q.next()).toBe(111);
+    expect(q.next()).toBe(222);
+    expect(q.peek()).toBe(333);
+  });
+
+  it('without ?seed starts with a drawn seed', () => {
+    let n = 0;
+    const q = seedQueue(null, () => ++n);
+    expect(q.peek()).toBe(1);
+    expect(q.next()).toBe(1);
+    expect(q.next()).toBe(2);
+  });
+
+  it('defaults to five-digit random seeds', () => {
+    const q = seedQueue(null);
+    for (let i = 0; i < 20; i++) expect(String(q.next())).toMatch(/^[1-9]\d{4}$/);
   });
 });

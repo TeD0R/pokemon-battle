@@ -35,3 +35,26 @@ export function planBattle(seed: number): BattlePlan {
   const rng = mulberry32(seed);
   return { seed, ids: pickTwoIds(rng), rng };
 }
+
+export interface SeedQueue {
+  /** Seed for the battle that starts now; draws the one after it. */
+  next(): number;
+  /** Seed the next `next()` returns, without using it (to prefetch its pair). */
+  peek(): number;
+}
+
+/**
+ * Seeds for „Нова битка“: `first` (the `?seed` one) or a random one, then random ones.
+ * The upcoming seed is known in advance, so its pair can load during the battle before (X10).
+ */
+export function seedQueue(first: number | null, draw: () => number = randomSeed): SeedQueue {
+  let upcoming = first ?? draw();
+  return {
+    next() {
+      const seed = upcoming;
+      upcoming = draw();
+      return seed;
+    },
+    peek: () => upcoming,
+  };
+}

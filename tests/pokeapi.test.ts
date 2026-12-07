@@ -265,6 +265,39 @@ describe('fetchPokemon', () => {
     expect(p.name).toBe('pikachu');
   });
 
+  it('shares a request that is still running: two callers, one fetch (X10 prefetch)', async () => {
+    let release: (r: Response) => void = () => {};
+    let calls = 0;
+    const fn = (() => {
+      calls++;
+      return new Promise<Response>((resolve) => {
+        release = resolve;
+      });
+    }) as unknown as typeof fetch;
+    const api = createPokeApi({ fetchFn: fn });
+    const a = api.fetchPokemon(25);
+    const b = api.fetchPokemon(25);
+    release(jsonResponse(PIKACHU()));
+    expect(await b).toBe(await a);
+    expect(calls).toBe(1);
+  });
+
+  it('a shared request that fails is not kept: the next call fetches again', async () => {
+    let attempt = 0;
+    const fn = (async () => {
+      attempt++;
+      if (attempt === 1) throw new TypeError('offline');
+      return jsonResponse(PIKACHU());
+    }) as unknown as typeof fetch;
+    const api = createPokeApi({ fetchFn: fn });
+    const [a, b] = await Promise.allSettled([api.fetchPokemon(25), api.fetchPokemon(25)]);
+    expect(a.status).toBe('rejected');
+    expect(b.status).toBe('rejected');
+    expect(attempt).toBe(1);
+    expect((await api.fetchPokemon(25)).name).toBe('pikachu');
+    expect(attempt).toBe(2);
+  });
+
   it('clearCache() forces a refetch', async () => {
     const { fn, calls } = mockFetch({ 25: PIKACHU() });
     const api = createPokeApi({ fetchFn: fn });
