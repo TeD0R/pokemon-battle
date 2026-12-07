@@ -1,7 +1,10 @@
+import { gsap } from 'gsap';
 import { Container, type Texture } from 'pixi.js';
 import type { BattleResult, Side, TurnEvent } from '../battle/types';
 import { enterTimeline, faintTimeline, turnTimeline, type FxContext } from './effects';
+import { hitShare, typeColor } from './feel';
 import type { WorldLayout } from './layout';
+import { ParticlePool } from './particles';
 import { AnimationTracker, play, type PlayResult } from './play';
 import { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
@@ -19,9 +22,10 @@ export interface SceneTextures {
  * the tracked tweens first, then destroys the objects (textures stay cached).
  */
 export class BattleScene {
-  /** Added to the world container; also the crit shake target. */
+  /** Added to the world container; also the shake target. */
   readonly root = new Container();
   private readonly fx = new Container();
+  private readonly particles = new ParticlePool();
   private readonly views: Record<Side, PokemonView>;
   private readonly tracker = new AnimationTracker();
   private readonly ctx: FxContext;
@@ -39,16 +43,26 @@ export class BattleScene {
       left: new PokemonView(result.left, textures.left, textures.mirrored, layout, theme),
       right: new PokemonView(result.right, textures.right, false, layout, theme),
     };
-    this.root.addChild(this.views.left, this.views.right, this.fx);
-    this.ctx = { fx: this.fx, shakeTarget: this.root, layout, theme, reducedMotion };
+    this.root.addChild(this.views.left, this.views.right, this.particles, this.fx);
+    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: this.root, layout, theme, reducedMotion };
   }
 
-  enter(): Promise<PlayResult> {
-    return this.run(enterTimeline(this.views.left, this.views.right, this.ctx.layout));
+  /** Slide in; once both stand, they start breathing (not under reduced motion). */
+  async enter(): Promise<PlayResult> {
+    const r = await this.run(enterTimeline(this.views.left, this.views.right, this.ctx.layout));
+    // 'interrupt' means destroy() killed the timeline: the views are gone.
+    if (r === 'complete' && !this.ctx.reducedMotion) this.startBreathing();
+    return r;
   }
 
   playTurn(turn: TurnEvent): Promise<PlayResult> {
-    return this.run(turnTimeline(this.views[turn.attacker], this.views[turn.defender], turn, this.ctx));
+    const attacker = this.result[turn.attacker];
+    const defender = this.result[turn.defender];
+    const feel = {
+      share: hitShare(turn.damage, defender.maxHp),
+      color: typeColor(attacker.pokemon.types, this.ctx.theme.text),
+    };
+    return this.run(turnTimeline(this.views[turn.attacker], this.views[turn.defender], turn, this.ctx, feel));
   }
 
   faint(side: Side): Promise<PlayResult> {
@@ -74,6 +88,7 @@ export class BattleScene {
     }
     this.root.position.set(0, 0);
     for (const child of this.fx.removeChildren()) child.destroy();
+    this.particles.reset();
   }
 
   applyTheme(theme: Theme): void {
@@ -86,6 +101,18 @@ export class BattleScene {
     this.tracker.killAll();
     this.current = null;
     this.root.destroy({ children: true });
+  }
+
+  /**
+   * Idle breathing: a slow `scale.y` yoyo on each fighter's body (feet stay planted),
+   * out of step between the two. Endless, so it is tracked and killed in destroy().
+   */
+  private startBreathing(): void {
+    for (const [side, delay] of [['left', 0], ['right', 0.7]] as const) {
+      this.tracker.add(
+        gsap.to(this.views[side].body.scale, { y: 1.03, duration: 1.4, delay, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
+      );
+    }
   }
 
   private run(tl: gsap.core.Timeline): Promise<PlayResult> {

@@ -66,6 +66,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 - **Buttons are drawn with PixiJS** and use Pixi's accessibility layer, so they work with Tab, Enter and Space and are announced by screen readers. An `aria-live` line announces loading, each turn, errors and the winner.
 - **Layout:** the battlefield is a fixed virtual world (800 × 450, or 450 × 800 in portrait) scaled to fit; the buttons stay in screen space at 44 px. Landscape or portrait is chosen between battles; rotating mid-battle only rescales.
 - **Light and dark** follow the system setting; a unit test checks the contrast of every colour pair. Under *reduce motion* a crit flashes instead of shaking the scene.
+- **Game feel (extra):** a 60 ms hit-stop at contact, a scene shake on every hit that grows with the damage (stronger on a crit), sparks in the attacker's type colour from a per-battle pool, and a slow idle breathing loop that the battle's cleanup kills with everything else. Under *reduce motion* there is no shake, hit-stop or breathing, and a short soft flash replaces the sparks.
 - Textures stay in Pixi's cache between battles; only display objects are destroyed.
 - Spine was skipped: it needs its own runtime and assets, which did not fit the time box.
 

@@ -12,9 +12,12 @@ const SPRITE_SIZE = 96; // PokeAPI sprites are 96 × 96
  * One fighter: a ground shadow, the sprite (anchor 0.5, so a mirrored sprite stays
  * in place) and an info block with the name and HP bar above it.
  * The container sits at the fighter's home position; effects move the children.
+ * The sprite sits in `body`, whose pivot is on the ground line, so the idle breathing
+ * (`body.scale.y`) keeps the feet planted while attacks move the sprite itself.
  */
 export class PokemonView extends Container {
   readonly sprite: Sprite;
+  readonly body = new Container();
   readonly ground = new Graphics();
   readonly info = new Container();
   readonly hpBar: HpBar;
@@ -35,6 +38,9 @@ export class PokemonView extends Container {
 
     const half = (SPRITE_SIZE * this.spriteScale) / 2;
     this.ground.position.set(0, half * 0.62);
+    this.body.position.set(0, this.ground.y);
+    this.body.pivot.set(0, this.ground.y);
+    this.body.addChild(this.sprite);
 
     this.nameText = new Text({
       text: fighter.pokemon.displayName,
@@ -55,7 +61,7 @@ export class PokemonView extends Container {
     const infoY = Math.max(-home.y + 6, Math.round(contentTop - 8 - infoHeight));
     this.info.position.set(-layout.barWidth / 2, infoY);
 
-    this.addChild(this.ground, this.sprite, this.info);
+    this.addChild(this.ground, this.body, this.info);
     this.drawGround(theme);
   }
 

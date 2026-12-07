@@ -11,7 +11,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 | Step | Extra | Why this position | Depends on |
 |---|---|---|---|
 | E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
-| E2 | X4 Game feel | builds on the effects in core step 6 | core step 6 |
+| E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
 | E3 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
 | E4 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
 | E5 | X8 README GIF | records the final look | E2, E3 |
@@ -49,6 +49,23 @@ Built as planned; the choices the plan left open are in PLAN.md, "Working decisi
 - Particle burst on hit in the attacker's type colour (small Graphics shapes, pooled, destroyed with the scene).
 - `prefers-reduced-motion`: no shake, no hit-stop, particles reduced to a brief flash; idle breathing off.
 - **Checks:** cleanup probe (stage children and `gsap.globalTimeline.getChildren()` at baseline after 3 battles with idle loops running); screenshots mid-hit and crit; reduced-motion screenshot via Playwright `reducedMotion: 'reduce'`.
+
+### E2 done — 2026-12-07
+
+Built as planned; the numbers and choices are in PLAN.md, "Working decisions — E2". Pure maths in `src/view/feel.ts` (unit-tested), sparks in `src/view/particles.ts`. Browser checks: `.local/probe/e2-feel.mjs` (results in `e2-feel.json`), `e2-aria.mjs`; headless Chrome, dev server on 5179; `?seed=8` (Arbok vs Onix, 8 turns, crits on turns 4, 5 and 8). Screenshots: `~/.cache/screenshots/pokemon/e2-*.png`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 121 of 121 tests (8 files; +11 `tests/feel.test.ts`) |
+| Hit-stop | `hit` − `contact` label = 0.06 s in 8 of 8 turns; 0 under reduced motion |
+| Shake per hit (frame-sampled max of the scene offset, real time) | normal hits 2.2–3.6 px for shares 0.04–0.18 (expected 2.5–4.1); crits 12.6–14.0 px (expected 14.6–16.3); every crit above every normal hit. Frame sampling at 60 fps reads 85–88 % of the keyframe peak |
+| Sparks | 10 visible on each normal hit, 16 on each crit; 0 after "Пропусни" pressed while sparks were flying (scene offset back to 0, 0 floating texts left) |
+| Breathing (done state, 1.6 s) | `body.scale.y` 1.00–1.03 on both fighters; feet (pivot on the ground line) moved 0 px |
+| Cleanup with idle loops running | after each of 4 battles: 65 stage nodes, 2 GSAP children (the two breathing loops); the previous battle's loops 0 alive after each new battle |
+| Reduced motion | scene offset 0 in 8 of 8 turns, at most 1 spark object visible (the soft flash), no breathing (0 GSAP children when done) |
+| Accessibility tree mid-hit | unchanged: heading, live line ("Arbok нанася 4 щети, не е много ефективно. Onix: 101 HP."), the 4 buttons with correct disabled states |
+| Screenshots | 1280 × 720 light normal hit and crit, dark crit, reduced-motion hit; 390 × 844 light hit, dark crit |
+| Console | 0 errors (Chrome's GL "ReadPixels" warnings from screenshots aside) |
 
 ## E3 — Sound and music (X2, ~1.5–2 h with listening rounds)
 

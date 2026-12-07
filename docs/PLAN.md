@@ -14,8 +14,9 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done (2026-12-07, owner "go"):** F32 (winner line over the winning upper fighter's name and HP bar) fixed in one local commit on `task/core`, not pushed. Checks: "F32 fix — 2026-12-07" below.
 - **Done (2026-12-07):** `task/core` pushed on the owner's request (`6b8df59..332ddf5`); CI run 47785090579: 4 of 5 jobs green, docker failed on a connection reset (F33). Fix in one local commit, not pushed.
 - **Done (2026-12-07, owner "go"):** `task/extras` branched from `task/core`; E1 (seeded battles + replay) in one local commit, not pushed. Checks: EXTRAS.md, "E1 done — 2026-12-07".
-- **Next:** E2 game feel (EXTRAS.md) on `task/extras`. Owner: push the F33 fix so CI reruns. Merging PR #1 is the owner's call.
-- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
+- **Done (2026-12-07):** E2 (game feel) in one local commit on `task/extras`, not pushed. Checks: EXTRAS.md, "E2 done — 2026-12-07".
+- **Next:** owner pushes `task/core` (F33 fix) so CI reruns; then E3 sound on `task/extras` (needs the owner's ears). Merging PR #1 is the owner's call.
+- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; pushes only on the owner's request (so far `dc784c7`, `12045cf`, `23811bd` + `332ddf5`). Seen 2026-12-07: the repo is **public** and GitHub Pages is on, serving branch `task/core` from `/` (the raw source, not the Vite build; see F34). E4 replaces that with an Actions deploy of `dist/`.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
   - `main`: the plan documents only (as now). Nothing is merged into it until the owner says so for that merge.
@@ -153,6 +154,15 @@ Working decisions — E1 (2026-12-07):
 - **The URL seed is used once**, for the first battle; every later „Нова битка“ draws a random seed in 10000–99999 (five digits, easy to read out; more seeds than the 22 650 ordered pairs). The URL is not rewritten after each battle. Reverse: `history.replaceState` with `?seed=N` at battle start.
 - **Seed label:** screen space, top trailing corner inside the safe area, 13 px, `textSecondary` (contrast already tested); hidden until the first battle, kept in the error state so a failure can be reported. Text "seed N" as EXTRAS.md words it, not translated. The start announcement ends with the same "seed N." for screen readers.
 - **„Повтори“** is secondary, between „Пропусни“ and „Нова битка“ (primary stays trailing); enabled only in `done`; the live region says "Повторение на битката…" instead of "Зареждане на два покемона…".
+
+Working decisions — E2 (2026-12-07):
+
+- **Hit-stop** 60 ms: the turn timeline has a `contact` label (0.38 s) and `hit` = contact + 0.06; the attacker's return, blink, recoil, HP tween, sparks, shake and numbers all start at `hit`. Each turn is 60 ms longer. Reverse: `HIT_STOP = 0` in `feel.ts`.
+- **Shake on every hit**, not only crits: normal 2 + 12 × share px, at most 8 (4 keyframes × 0.04 s); crit 14 + 6 × share px (6 × 0.05 s, the old fixed crit shake was 14 px). Share = damage ÷ defender's max HP, clamped to 1.
+- **Sparks:** a pool of 16 Graphics per scene (`ParticlePool`, in the scene root under the numbers), 10 per hit and 16 per crit, at the defender's near side; colour = attacker's first type from a fixed type palette, the same in both themes (decorative; an outline at 60 % brightness keeps pale types visible on light). Golden-angle geometry with no randomness, so a replay (E1) looks the same.
+- **Breathing:** the sprite sits in a `body` container pivoted on the ground line, so `body.scale.y` 1 → 1.03 (1.4 s, sine, yoyo, endless; the right fighter 0.7 s later) keeps the feet planted and does not fight the attack tweens on the sprite. Starts when the entry finishes; tracked and killed in `destroy()`. It runs on the global timeline, so ×2 speeds it up too (accepted).
+- **Reduced motion:** no hit-stop, no shake, no breathing; one soft disc (34 px, alpha 0.55, 0.24 s) in the type colour instead of sparks; the crit screen flash stays.
+- **Probe pitfall (2026-12-07):** `page.evaluate(() => gsap.globalTimeline.pause())` returns the timeline, and Playwright serialising that object graph mid-battle closed the page. Wrap such calls in braces so they return nothing.
 
 ## Extras
 
@@ -340,3 +350,4 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F31 | 2026-12-07 | PR #1 review: handover said "nothing pushed" next to two pushes | fixed 2026-12-07 |
 | F32 | 2026-12-07 | Found during extra E1: when the right (upper) fighter won, the winner line at the top edge sat over its name and HP block: touching at 1280 × 720 ("Machamp печели!Machamp"), covering the HP bar at 200 % zoom (640 × 360). The core probes had only left winners at 200 % | fixed 2026-12-07: line at the edge on the loser's side (`winnerAnchor`); unit test with the worst-case winner box, browser check below |
 | F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); the real check is the next CI run, which needs a push |
+| F34 | 2026-12-07 | GitHub Pages (enabled by the owner) serves `task/core` from `/` as plain files: https://ted0r.github.io/pokemon-battle/ answers 200 with the source `index.html`, whose `<script src="/src/main.ts">` is a 404, so the public page is blank | open, owner: switch Pages to "GitHub Actions" as the source (E4 adds the workflow that builds and deploys `dist/` with `base: '/pokemon-battle/'`), or turn Pages off until then |

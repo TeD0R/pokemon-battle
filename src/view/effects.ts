@@ -7,11 +7,15 @@ import type { WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
 import { FONT, worldTextResolution } from './fonts';
+import { HIT_STOP, shakeAmplitude, shakeKeyframes } from './feel';
+import { SPARKS_CRIT, SPARKS_HIT, type ParticlePool } from './particles';
 
 export interface FxContext {
   /** Layer for floating numbers, words and the flash. */
   fx: Container;
-  /** Shaken on a crit; at rest its offset is 0. */
+  /** Pooled sparks for the hit burst (under the numbers). */
+  particles: ParticlePool;
+  /** Shaken on every hit (harder on a crit); at rest its offset is 0. */
   shakeTarget: Container;
   layout: WorldLayout;
   theme: Theme;
@@ -71,17 +75,28 @@ function effectivenessWord(mult: number): string | null {
   return null;
 }
 
+/** Per-hit inputs the scene knows and the views do not. */
+export interface HitFeel {
+  /** Damage as a share of the defender's max HP (see `hitShare`). */
+  share: number;
+  /** Spark colour: the attacker's first type. */
+  color: number;
+}
+
 /**
- * One attack: the attacker jumps toward the defender and back; at the impact the
- * defender blinks and recoils, its HP bar shrinks and the damage floats up.
- * A crit shows a bigger coloured number plus the word, and shakes the scene
- * (a short flash instead under reduced motion).
+ * One attack: the attacker jumps toward the defender; both hold for a moment at contact
+ * (hit-stop); then the attacker springs back, the defender blinks and recoils, sparks in
+ * the attacker's type colour burst, the scene shakes with the damage, its HP bar shrinks
+ * and the damage floats up. A crit shows a bigger coloured number plus the word and
+ * shakes harder. Reduced motion: no hit-stop, no shake, a soft flash instead of sparks
+ * (and a screen flash on a crit).
  */
 export function turnTimeline(
   attacker: PokemonView,
   defender: PokemonView,
   turn: TurnEvent,
   ctx: FxContext,
+  feel: HitFeel,
 ): gsap.core.Timeline {
   const tl = gsap.timeline();
   const dx = defender.x - attacker.x;
@@ -96,7 +111,9 @@ export function turnTimeline(
     .to(attacker.sprite, { x: tx, duration: 0.26, ease: 'power1.in' }, 0.12)
     .to(attacker.sprite, { y: ty / 2 - 40, duration: 0.13, ease: 'power1.out' }, 0.12)
     .to(attacker.sprite, { y: ty, duration: 0.13, ease: 'power1.in' }, 0.25)
-    .addLabel('hit', 0.38)
+    .addLabel('contact', 0.38)
+    // Everything below reacts after the hold, so the contact frame reads.
+    .addLabel('hit', 0.38 + (ctx.reducedMotion ? 0 : HIT_STOP))
     .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit');
 
   // Defender: blink (6 half-cycles end back at alpha 1) and a small recoil.
@@ -107,6 +124,12 @@ export function turnTimeline(
   );
 
   tl.add(defender.hpBar.tweenTo(turn.hpAfter, 0.5), 'hit');
+
+  // Sparks at the defender's near side, at its body centre.
+  const impactX = defender.x - away * 30;
+  const impactY = defender.y;
+  if (ctx.reducedMotion) ctx.particles.flash(tl, 'hit', impactX, impactY, feel.color);
+  else ctx.particles.burst(tl, 'hit', impactX, impactY, feel.color, turn.crit ? SPARKS_CRIT : SPARKS_HIT, away);
 
   // The number appears at the defender's head ("над него") and floats up,
   // under its name and HP bar; the words go below it.
@@ -131,29 +154,17 @@ export function turnTimeline(
     floatUp(tl, floatingText(ctx, word, 18, ctx.theme.text, defender.x, wordY), 'hit');
   }
 
-  if (turn.crit) {
-    if (ctx.reducedMotion) {
+  if (ctx.reducedMotion) {
+    if (turn.crit) {
       const flash = new Graphics().rect(0, 0, ctx.layout.width, ctx.layout.height).fill(ctx.theme.crit);
       flash.alpha = 0;
       ctx.fx.addChild(flash);
       tl.to(flash, { alpha: 0.3, duration: 0.08, repeat: 1, yoyo: true, onComplete: () => flash.destroy() }, 'hit');
-    } else {
-      const s = ctx.shakeTarget;
-      tl.to(
-        s,
-        {
-          keyframes: [
-            { x: 14, y: -6, duration: 0.05 },
-            { x: -12, y: 5, duration: 0.05 },
-            { x: 9, y: -4, duration: 0.05 },
-            { x: -6, y: 3, duration: 0.05 },
-            { x: 3, y: -1, duration: 0.05 },
-            { x: 0, y: 0, duration: 0.05 },
-          ],
-        },
-        'hit',
-      );
     }
+  } else {
+    // Every hit shakes with its share of the defender's max HP; a crit shakes harder and longer.
+    const amp = shakeAmplitude(feel.share, turn.crit);
+    tl.to(ctx.shakeTarget, { keyframes: shakeKeyframes(amp, turn.crit) }, 'hit');
   }
 
   // Short pause before the next turn (part of the timeline, so ×2 and "Пропусни" apply).
