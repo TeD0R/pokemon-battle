@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arenaGeometry, fitWorld, flowRows, groundOf, LANDSCAPE, pickOrientation, placeCentred, PORTRAIT, winnerAnchor } from '../src/view/layout';
+import { arenaGeometry, fitWorld, flowRows, groundOf, LANDSCAPE, logBand, pickOrientation, placeCentred, PORTRAIT, winnerAnchor } from '../src/view/layout';
 
 describe('pickOrientation', () => {
   it('portrait only when taller than wide', () => {
@@ -121,4 +121,30 @@ describe('arena (X5)', () => {
       expect(lines.at(-1)).toBeLessThan(layout.height);
     });
   }
+});
+
+describe('logBand (X6)', () => {
+  it('1280 × 720: the strip runs from below the lower platform to the bar, across the battlefield', () => {
+    const fit = fitWorld({ x: 0, y: 0, width: 1280, height: 652 }, LANDSCAPE);
+    const band = logBand(fit, LANDSCAPE, 652);
+    const g = groundOf(LANDSCAPE);
+    const platformBottom = fit.y + (LANDSCAPE.left.y + g.y + g.ry) * fit.scale;
+    expect(band.y).toBeGreaterThan(platformBottom);
+    expect(band.y + band.height).toBe(644);
+    // Room for two 15 px lines (about 20 px each).
+    expect(band.height).toBeGreaterThanOrEqual(44);
+    expect(band.x).toBeCloseTo(fit.x + 8);
+    expect(band.width).toBeCloseTo(LANDSCAPE.width * fit.scale - 16);
+  });
+
+  it('390 × 844 portrait: room for at least one line', () => {
+    const fit = fitWorld({ x: 0, y: 0, width: 390, height: 724 }, PORTRAIT);
+    const band = logBand(fit, PORTRAIT, 724);
+    expect(band.height).toBeGreaterThanOrEqual(20);
+  });
+
+  it('never has a negative height', () => {
+    const fit = fitWorld({ x: 0, y: 0, width: 640, height: 290 }, LANDSCAPE);
+    expect(logBand(fit, LANDSCAPE, 100).height).toBe(0);
+  });
 });

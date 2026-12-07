@@ -32,6 +32,8 @@ export interface ControllerDeps {
   buttons: { newBattle: Button; speed: Button; skip: Button; replay: Button };
   /** Writes to the aria-live status line. */
   announce(text: string): void;
+  /** The on-stage battle log (X6): the battle's lines, shown while it is fighting. */
+  battleLog: { push(line: string): void; clear(): void; visible: boolean };
   /** Fixes the world layout for the battle that is about to start. */
   chooseLayout(): WorldLayout;
   theme(): Theme;
@@ -129,6 +131,7 @@ export class BattleController {
       this.scene?.destroy();
       this.scene = null;
       this.d.showSeed(seed);
+      this.d.battleLog.clear();
       this.d.announce(isReplay ? 'Повторение на битката…' : 'Зареждане на два покемона…');
 
       // Fresh rng from the seed every time, so a retry or replay rolls exactly the same battle.
@@ -163,7 +166,9 @@ export class BattleController {
       this.d.world.addChild(scene.root);
       this.setState('fighting');
       this.d.audio.startMusic();
-      this.d.announce(startAnnouncement(result, seed));
+      const opening = startAnnouncement(result, seed);
+      this.d.announce(opening);
+      this.d.battleLog.push(opening);
       // This battle has what it needs; the next one loads in the background meanwhile.
       void this.prefetch(this.d.peekSeed());
 
@@ -172,13 +177,16 @@ export class BattleController {
 
       for (const turn of result.turns) {
         if (this.skipRequested) break;
-        this.d.announce(turnAnnouncement(turn, result));
-        await scene.playTurn(turn);
+        const line = turnAnnouncement(turn, result);
+        this.d.announce(line);
+        // On the stage the line appears with the impact, not before the attack starts.
+        await scene.playTurn(turn, () => this.d.battleLog.push(line));
         if (stale()) return;
       }
       if (this.skipRequested) {
         scene.jumpToEnd();
         this.d.announce('Битката е пропусната.');
+        this.d.battleLog.push('Битката е пропусната.');
       }
 
       await scene.faint(other(result.winner));
@@ -238,6 +246,7 @@ export class BattleController {
     newBattle.label = state === 'loading' ? 'Зареждане…' : 'Нова битка';
     skip.enabled = state === 'fighting';
     replay.enabled = state === 'done';
+    this.d.battleLog.visible = state === 'fighting';
 
     switch (state) {
       case 'idle':

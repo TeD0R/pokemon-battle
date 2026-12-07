@@ -7,8 +7,9 @@ import { AudioEngine } from './audio/AudioEngine';
 import { parseSeed, seedQueue } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
-import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
+import { fitWorld, layoutFor, logBand, pickOrientation, type WorldLayout } from './view/layout';
 import { Arena } from './view/Arena';
+import { BattleLog } from './view/BattleLog';
 import { SeedLabel } from './view/SeedLabel';
 import { drawSpeaker } from './view/icons';
 import { StatusLayer } from './view/StatusLayer';
@@ -161,7 +162,8 @@ async function main(): Promise<void> {
   // The sound switch is a setting, so it leads.
   const bar = new ControlsBar([sound, speed, skip, replay, newBattle]);
   const seedLabel = new SeedLabel(theme);
-  app.stage.addChild(world, status, seedLabel, bar);
+  const battleLog = new BattleLog(theme);
+  app.stage.addChild(world, battleLog, status, seedLabel, bar);
 
   let worldLayout: WorldLayout = layoutFor(pickOrientation(app.screen.width, app.screen.height));
   // world (scaled to fit) > camera (shaken by hits) > arena, then each battle's scene.
@@ -204,6 +206,7 @@ async function main(): Promise<void> {
     };
     walk(world);
     status.layout({ x: fit.x, y: fit.y, width: worldLayout.width * fit.scale, height: worldLayout.height * fit.scale });
+    battleLog.layout(logBand(fit, worldLayout, barTop));
   }
 
   function applyTheme(): void {
@@ -213,6 +216,7 @@ async function main(): Promise<void> {
     app.renderer.background.color = theme.background;
     for (const b of [newBattle, speed, skip, replay, sound]) b.applyTheme(theme);
     seedLabel.applyTheme(theme);
+    battleLog.applyTheme(theme);
     arena.draw(worldLayout, theme);
     status.applyTheme(theme);
     controller?.applyTheme(theme);
@@ -231,6 +235,7 @@ async function main(): Promise<void> {
     status,
     buttons: { newBattle, speed, skip, replay },
     announce,
+    battleLog,
     chooseLayout: () => {
       relayout();
       return worldLayout;

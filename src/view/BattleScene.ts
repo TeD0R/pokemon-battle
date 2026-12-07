@@ -67,7 +67,8 @@ export class BattleScene {
     return r;
   }
 
-  playTurn(turn: TurnEvent): Promise<PlayResult> {
+  /** One attack; `onHit` runs at the moment of impact (also when "Пропусни" jumps over it). */
+  playTurn(turn: TurnEvent, onHit?: () => void): Promise<PlayResult> {
     const attacker = this.result[turn.attacker];
     const defender = this.result[turn.defender];
     const feel = {
@@ -75,7 +76,9 @@ export class BattleScene {
       color: typeColor(attacker.pokemon.types, this.ctx.theme.text),
       rate: variedRate(this.result.turns.indexOf(turn)),
     };
-    return this.run(turnTimeline(this.views[turn.attacker], this.views[turn.defender], turn, this.ctx, feel));
+    const tl = turnTimeline(this.views[turn.attacker], this.views[turn.defender], turn, this.ctx, feel);
+    if (onHit) tl.call(onHit, undefined, 'hit');
+    return this.run(tl);
   }
 
   faint(side: Side): Promise<PlayResult> {

@@ -96,6 +96,17 @@ export function fitWorld(area: Rect, world: WorldLayout): { scale: number; x: nu
   };
 }
 
+/**
+ * The battle log's strip (X6), in screen pixels: across the battlefield, from just below
+ * the lower fighter's platform down to `bottom` (the top of the controls bar).
+ */
+export function logBand(fit: { scale: number; x: number; y: number }, layout: WorldLayout, bottom: number, pad = 8): Rect {
+  const g = groundOf(layout);
+  const lowerY = Math.max(layout.left.y, layout.right.y);
+  const top = fit.y + (lowerY + g.y + g.ry) * fit.scale + pad;
+  return { x: fit.x + pad, y: top, width: layout.width * fit.scale - 2 * pad, height: Math.max(0, bottom - pad - top) };
+}
+
 /** A point as fractions (0..1) of the battlefield's width and height, so it survives rescaling. */
 export interface Anchor {
   x: number;
