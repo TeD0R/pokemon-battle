@@ -1,6 +1,6 @@
 // Entry point: Pixi application, world container, controls, resize and theme wiring.
 import { gsap } from 'gsap';
-import { Application, Assets, Container, Text, TextureStyle, type Texture } from 'pixi.js';
+import { Application, Assets, Container, Text, TextureStyle, Ticker } from 'pixi.js';
 import { createPokeApi } from './api/pokeapi';
 import { BattleController } from './app/controller';
 import { AudioEngine } from './audio/AudioEngine';
@@ -10,6 +10,7 @@ import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, logBand, pickOrientation, type WorldLayout } from './view/layout';
 import { Arena } from './view/Arena';
 import { BattleLog } from './view/BattleLog';
+import { enableGifSprites, loadSpriteArt } from './view/gifSprites';
 import { SeedLabel } from './view/SeedLabel';
 import { drawSpeaker } from './view/icons';
 import { StatusLayer } from './view/StatusLayer';
@@ -66,7 +67,11 @@ function createSafeAreaReader(): () => Insets {
 async function main(): Promise<void> {
   const flags = readDevFlags();
   // `?seed=N` (every build, not only dev): the first battle is that one, so it can be shared.
-  const seeds = seedQueue(parseSeed(new URLSearchParams(location.search).get('seed')));
+  const query = new URLSearchParams(location.search);
+  const seeds = seedQueue(parseSeed(query.get('seed')));
+  // `?animated` (every build, X9): animated GIF sprites instead of the task's still ones,
+  // where the browser can decode them (otherwise the still ones).
+  const animatedSprites = query.has('animated') && (await enableGifSprites());
   const statusLine = document.getElementById('status');
   const announce = (text: string) => {
     if (statusLine) statusLine.textContent = text;
@@ -230,7 +235,8 @@ async function main(): Promise<void> {
     showSeed: (seed) => {
       seedLabel.seed = seed;
     },
-    loadTextures: (urls) => Assets.load<Texture>(urls),
+    loadTextures: loadSpriteArt,
+    animatedSprites,
     world: camera,
     status,
     buttons: { newBattle, speed, skip, replay },
@@ -263,7 +269,7 @@ async function main(): Promise<void> {
 
   if (import.meta.env.DEV) {
     // Handle for the browser probes in .local/ (cleanup counts, ×2 timing, screenshots).
-    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets, audio } });
+    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets, audio, Ticker } });
   }
 }
 

@@ -5,6 +5,7 @@ import {
   createPokeApi,
   displayName,
   mapPokemon,
+  pickAnimatedSprites,
   pickSprites,
   pickTwoIds,
 } from '../src/api/pokeapi';
@@ -117,6 +118,8 @@ describe('mapPokemon', () => {
       back: pikachuJson.sprites.back_default,
       types: ['electric'],
       cry: null,
+      animFront: null,
+      animBack: null,
     });
   });
 
@@ -197,6 +200,36 @@ describe('pickSprites', () => {
     expect(s.left).toBe(base.front);
     expect(s.mirrored).toBe(true);
     expect(s.right).toBe(base.front);
+  });
+});
+
+describe('animated sprites (X9)', () => {
+  const BW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+  const withAnim = (front: unknown, back: unknown): Record<string, unknown> => {
+    const json = PIKACHU() as { sprites: Record<string, unknown> };
+    json.sprites.versions = { 'generation-v': { 'black-white': { animated: { front_default: front, back_default: back } } } };
+    return json;
+  };
+
+  it('maps the Black/White animated GIFs; missing or odd values are null, not errors', () => {
+    const p = mapPokemon(withAnim(`${BW}25.gif`, `${BW}back/25.gif`));
+    expect([p.animFront, p.animBack]).toEqual([`${BW}25.gif`, `${BW}back/25.gif`]);
+    expect(mapPokemon(PIKACHU())).toMatchObject({ animFront: null, animBack: null });
+    expect(mapPokemon(withAnim('', 3))).toMatchObject({ animFront: null, animBack: null });
+    const odd = PIKACHU() as { sprites: Record<string, unknown> };
+    odd.sprites.versions = 'nope';
+    expect(mapPokemon(odd)).toMatchObject({ animFront: null, animBack: null });
+  });
+
+  it('left: back GIF, else front GIF mirrored, else the still pick; right: front GIF, else still', () => {
+    const both = mapPokemon(withAnim('f.gif', 'b.gif'));
+    const frontOnly = mapPokemon(withAnim('f.gif', null));
+    const none = mapPokemon(PIKACHU());
+    expect(pickAnimatedSprites(both, both)).toEqual({ left: 'b.gif', mirrored: false, right: 'f.gif' });
+    expect(pickAnimatedSprites(frontOnly, both)).toEqual({ left: 'f.gif', mirrored: true, right: 'f.gif' });
+    expect(pickAnimatedSprites(none, none)).toEqual({ left: none.back, mirrored: false, right: none.front });
+    const noBack = { ...none, back: null };
+    expect(pickAnimatedSprites(noBack, none)).toEqual({ left: none.front, mirrored: true, right: none.front });
   });
 });
 

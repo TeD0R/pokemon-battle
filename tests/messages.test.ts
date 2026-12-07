@@ -15,6 +15,8 @@ function mon(displayName: string): Pokemon {
     back: 'back.png',
     types: ['normal'],
     cry: null,
+    animFront: null,
+    animBack: null,
   };
 }
 

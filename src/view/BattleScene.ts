@@ -1,9 +1,10 @@
 import { gsap } from 'gsap';
-import { Container, type Texture } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { variedRate, type AudioOut } from '../audio/sounds';
 import type { BattleResult, Side, TurnEvent } from '../battle/types';
 import { enterTimeline, faintTimeline, turnTimeline, type FxContext } from './effects';
 import { hitShare, typeColor } from './feel';
+import type { SpriteArt } from './gifSprites';
 import type { WorldLayout } from './layout';
 import { ParticlePool } from './particles';
 import { AnimationTracker, play, type PlayResult } from './play';
@@ -11,8 +12,9 @@ import { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
 
 export interface SceneTextures {
-  left: Texture;
-  right: Texture;
+  /** A still texture, or a GIF with `?animated` (X9). */
+  left: SpriteArt;
+  right: SpriteArt;
   /** Left fighter has no back sprite: its front sprite is mirrored. */
   mirrored: boolean;
 }
@@ -46,8 +48,8 @@ export class BattleScene {
   ) {
     this.root.label = 'battle-scene';
     this.views = {
-      left: new PokemonView(result.left, textures.left, textures.mirrored, layout, theme),
-      right: new PokemonView(result.right, textures.right, false, layout, theme),
+      left: new PokemonView(result.left, textures.left, textures.mirrored, layout, theme, !reducedMotion),
+      right: new PokemonView(result.right, textures.right, false, layout, theme, !reducedMotion),
     };
     this.root.addChild(this.views.left, this.views.right, this.particles, this.fx);
     const sound = (id: Parameters<AudioOut['play']>[0], rate?: number) => {

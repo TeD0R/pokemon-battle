@@ -32,6 +32,8 @@ function mon(over: Partial<Pokemon> = {}): Pokemon {
     back: null,
     types: ['normal'],
     cry: null,
+    animFront: null,
+    animBack: null,
     ...over,
   };
 }

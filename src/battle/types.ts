@@ -27,6 +27,9 @@ export interface Pokemon {
   types: string[];
   /** `cries.latest` (an OGG file); `null` when the API has none. */
   cry: string | null;
+  /** Black/White animated GIFs (X9, opt-in); `null` when the API has none. */
+  animFront: string | null;
+  animBack: string | null;
 }
 
 /** A Pokémon placed on one side of the battle. */

@@ -121,7 +121,18 @@ export function mapPokemon(json: unknown): Pokemon {
     types: typed.map((t) => t.name),
     // Optional extra (X7): a missing or odd value means no cry, never an error.
     cry: isRecord(cries) && typeof cries.latest === 'string' && cries.latest.length > 0 ? cries.latest : null,
+    ...animatedSprites(sprites),
   };
+}
+
+/** `sprites.versions['generation-v']['black-white'].animated` (X9); anything missing or odd is null. */
+function animatedSprites(sprites: Record<string, unknown>): { animFront: string | null; animBack: string | null } {
+  let node: unknown = sprites;
+  for (const key of ['versions', 'generation-v', 'black-white', 'animated']) {
+    node = isRecord(node) && Object.hasOwn(node, key) ? node[key] : null;
+  }
+  const url = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
+  return isRecord(node) ? { animFront: url(node.front_default), animBack: url(node.back_default) } : { animFront: null, animBack: null };
 }
 
 /** Left fighter: back sprite, else the front sprite mirrored. Right fighter: front sprite. */
@@ -131,6 +142,21 @@ export function pickSprites(p: Pokemon): { left: string; mirrored: boolean; righ
     mirrored: p.back === null,
     right: p.front,
   };
+}
+
+/**
+ * X9 (`?animated`): the animated GIFs where the API has them, with the same rule as
+ * `pickSprites` (left: back, else the front mirrored). A side without GIFs keeps its still sprite.
+ */
+export function pickAnimatedSprites(left: Pokemon, right: Pokemon): { left: string; mirrored: boolean; right: string } {
+  const still = pickSprites(left);
+  const leftPick =
+    left.animBack !== null
+      ? { left: left.animBack, mirrored: false }
+      : left.animFront !== null
+        ? { left: left.animFront, mirrored: true }
+        : { left: still.left, mirrored: still.mirrored };
+  return { ...leftPick, right: right.animFront ?? right.front };
 }
 
 export interface PokeApiOptions {

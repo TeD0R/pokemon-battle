@@ -1,11 +1,12 @@
 import { gsap } from 'gsap';
-import type { Container, Texture } from 'pixi.js';
-import { pickSprites, type PokeApi } from '../api/pokeapi';
+import type { Container } from 'pixi.js';
+import { pickAnimatedSprites, pickSprites, type PokeApi } from '../api/pokeapi';
 import type { AudioOut } from '../audio/sounds';
 import { simulateBattle } from '../battle/engine';
 import type { Pokemon, Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
 import type { Button } from '../view/Button';
+import type { SpriteArt } from '../view/gifSprites';
 import { winnerAnchor, type Anchor, type WorldLayout } from '../view/layout';
 import type { StatusLayer } from '../view/StatusLayer';
 import type { Theme } from '../view/theme';
@@ -25,7 +26,9 @@ export interface ControllerDeps {
   /** Shows the seed of the battle on screen; null hides it. */
   showSeed(seed: number | null): void;
   /** `Assets.load` for the two sprite URLs. */
-  loadTextures(urls: string[]): Promise<Record<string, Texture>>;
+  loadTextures(urls: string[]): Promise<Record<string, SpriteArt>>;
+  /** X9 (`?animated`): animated GIF sprites where PokeAPI has them. */
+  animatedSprites?: boolean;
   /** Parent of the battle scene, above the arena; hits shake it (the "camera"). */
   world: Container;
   status: StatusLayer;
@@ -144,10 +147,10 @@ export class BattleController {
 
       phase = 'sprites';
       const picked = this.pickSprites(left, right);
-      const textures = await this.d.loadTextures([picked.left, right.front]);
+      const textures = await this.d.loadTextures([picked.left, picked.right]);
       if (stale()) return;
       const leftTex = textures[picked.left];
-      const rightTex = textures[right.front];
+      const rightTex = textures[picked.right];
       if (!leftTex || !rightTex) throw new Error('Sprite texture missing after load');
 
       phase = 'battle';
@@ -217,8 +220,9 @@ export class BattleController {
   }
 
   private pickSprites(left: Pokemon, right: Pokemon): { left: string; mirrored: boolean; right: string } {
-    const picked = pickSprites(this.d.forceMirror ? { ...left, back: null } : left);
-    return { ...picked, right: right.front };
+    const l = this.d.forceMirror ? { ...left, back: null, animBack: null } : left;
+    if (this.d.animatedSprites) return pickAnimatedSprites(l, right);
+    return { ...pickSprites(l), right: right.front };
   }
 
   /**

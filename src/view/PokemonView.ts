@@ -1,7 +1,9 @@
-import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, Texture, type DestroyOptions } from 'pixi.js';
+import type { GifSprite } from 'pixi.js/gif';
 import type { Fighter } from '../battle/types';
 import { groundOf, SPRITE_SIZE, type WorldLayout } from './layout';
 import type { Theme } from './theme';
+import { gifSprite, type SpriteArt } from './gifSprites';
 import { HpBar } from './HpBar';
 import { FONT, worldTextResolution } from './fonts';
 import { opaqueTopRow } from './spriteBounds';
@@ -18,6 +20,8 @@ export class PokemonView extends Container {
   readonly sprite: Sprite;
   readonly body = new Container();
   readonly shadow = new Graphics();
+  /** The sprite again when it is an animated GIF (X9), for `destroy`. */
+  private readonly gif: GifSprite | null = null;
   /** The ground line (feet) below the view's origin; the shadow rests on it. */
   readonly groundY: number;
   private readonly platform: { rx: number; ry: number };
@@ -28,17 +32,34 @@ export class PokemonView extends Container {
   /** Top of the drawn Pokémon (first opaque pixel row), relative to the view's origin. */
   readonly headY: number;
 
-  constructor(fighter: Fighter, texture: Texture, mirrored: boolean, layout: WorldLayout, theme: Theme) {
+  /** `playing`: a GIF animates (false under reduced motion: it shows its first frame). */
+  constructor(fighter: Fighter, art: SpriteArt, mirrored: boolean, layout: WorldLayout, theme: Theme, playing = true) {
     super();
     const home = fighter.side === 'left' ? layout.left : layout.right;
     this.position.set(home.x, home.y);
     this.spriteScale = layout.spriteScale;
 
-    this.sprite = new Sprite(texture);
-    this.sprite.anchor.set(0.5);
+    const g = groundOf(layout);
+    // Top of the drawn Pokémon, relative to the view's origin.
+    let contentTop: number;
+    if (art instanceof Texture) {
+      this.sprite = new Sprite(art);
+      this.sprite.anchor.set(0.5);
+      // Sprites have different transparent padding in their 96 × 96 box, so measure the
+      // first opaque row (fallback: a third of the way down).
+      const topRow = opaqueTopRow(art) ?? SPRITE_SIZE / 3;
+      contentTop = (topRow - SPRITE_SIZE / 2) * this.spriteScale;
+    } else {
+      // A GIF is cropped to the Pokémon at the same pixel size: its bottom edge goes on the
+      // ground line, at rest position (0, 0) like the still sprite.
+      this.gif = gifSprite(art, playing);
+      this.sprite = this.gif;
+      const h = art.height * this.spriteScale;
+      this.sprite.anchor.set(0.5, 1 - g.y / h);
+      contentTop = g.y - h;
+    }
     this.sprite.scale.set(mirrored ? -this.spriteScale : this.spriteScale, this.spriteScale);
 
-    const g = groundOf(layout);
     this.groundY = g.y;
     this.platform = { rx: g.rx, ry: g.ry };
     this.shadow.position.set(0, g.y);
@@ -55,10 +76,7 @@ export class PokemonView extends Container {
     this.nameText.position.set(0, 0);
     this.hpBar.position.set(0, Math.round(30 * layout.textScale));
     this.info.addChild(this.nameText, this.hpBar);
-    // Info block just above the drawn Pokémon: sprites have different transparent
-    // padding, so measure the first opaque row (fallback: a third of the way down).
-    const topRow = opaqueTopRow(texture) ?? SPRITE_SIZE / 3;
-    const contentTop = (topRow - SPRITE_SIZE / 2) * this.spriteScale;
+    // Info block just above the drawn Pokémon.
     this.headY = contentTop;
     const infoHeight = Math.round(66 * layout.textScale);
     // Never above the top edge of the world.
@@ -67,6 +85,15 @@ export class PokemonView extends Container {
 
     this.addChild(this.shadow, this.body, this.info);
     this.drawShadow(theme);
+  }
+
+  /**
+   * `GifSprite.destroy(x)` treats any truthy `x` (such as `{ children: true }`) as "destroy
+   * the GIF data too", but that data sits in the Assets cache for replays: keep it.
+   */
+  override destroy(options?: DestroyOptions): void {
+    this.gif?.destroy(false);
+    super.destroy(options);
   }
 
   applyTheme(theme: Theme): void {

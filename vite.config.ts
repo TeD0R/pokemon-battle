@@ -9,6 +9,11 @@ export default defineConfig({
     // may not reach the container, so the dev server polls for changes instead.
     watch: process.env.VITE_POLL_WATCH ? { usePolling: true, interval: 300 } : undefined,
   },
+  optimizeDeps: {
+    // Loaded only with `?animated` (a dynamic import). Listed so the dev server bundles it at
+    // start-up instead of discovering it later and asking the page to reload.
+    include: ['pixi.js/gif'],
+  },
   test: {
     // Battle logic and API mapping are tested in plain Node: no DOM, no Pixi.
     environment: 'node',
