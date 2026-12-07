@@ -1,5 +1,9 @@
 # Pokémon Battle
 
+[![CI](https://github.com/TeD0R/pokemon-battle/actions/workflows/ci.yml/badge.svg)](https://github.com/TeD0R/pokemon-battle/actions/workflows/ci.yml)
+
+**Live demo:** https://ted0r.github.io/pokemon-battle/ (built and deployed by `.github/workflows/pages.yml`).
+
 Press **„Нова битка“** and two random Pokémon (ids 1–151, from [PokeAPI](https://pokeapi.co/)) fight until one faints. Everything on screen is drawn with **PixiJS v8** and animated with **GSAP**; no game engine.
 
 ## Run

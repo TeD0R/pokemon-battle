@@ -13,7 +13,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 | E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
 | E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
 | E3 🟡 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
-| E4 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
+| E4 🟡 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
 | E5 | X8 README GIF | records the final look | E2, E3 |
 
 ## E1 — Seeded battles and replay (X3, ~30 min)
@@ -128,6 +128,16 @@ Generated 48 SFX takes (4 per sound, 8 for the fanfare across both models) and 4
 - README: the demo link at the top, a CI badge.
 - **Owner only:** make the repo public (GitHub Pages on a private repo needs a paid plan), push, then Settings → Pages → Source: GitHub Actions. Until then the workflows can be committed and wait.
 - **Checks:** `npm ci && npm test && npm run build` locally with `VITE_BASE=/pokemon-battle/`, then `vite preview` at that base path and a screenshot; after the owner's push, the Actions run is green and the Pages URL loads (owner or next session).
+
+### E4 status — 2026-12-07: workflow ready, waits for the owner's push
+
+CI itself already existed on `task/core` (`ci.yml`: four Node jobs on Windows, macOS and Linux plus Docker, on pull requests and on demand), so E4 adds only `.github/workflows/pages.yml` and the README badge and link. Decisions: PLAN.md, "Working decisions — E4".
+
+| Check | Result |
+|---|---|
+| Fresh clone of `task/extras`: `npm ci`, `npm run check`, `npm run build` | 52 packages; `tsc` clean, 128 of 128 tests; build OK |
+| `dist/` served at `/pokemon-battle/` (Python static server, as Pages does) | `?seed=42` played to "Machamp печели!"; 0 audio requests before the click, then 11 of 11 under `/pokemon-battle/audio/`, all 200; assets under `/pokemon-battle/assets/`; 0 responses ≥ 400; 0 console errors; screenshot `e4-subpath-1280x720-done.png` |
+| `pages.yml` | parses as YAML; not run on GitHub yet (needs the owner's push, and `task/extras` allowed in the `github-pages` environment) |
 
 ## E5 — README GIF (X8, ~15 min)
 

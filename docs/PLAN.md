@@ -16,7 +16,8 @@ This section is the project's handover (working decision 2026-12-06: no separate
 - **Done (2026-12-07, owner "go"):** `task/extras` branched from `task/core`; E1 (seeded battles + replay) in one local commit, not pushed. Checks: EXTRAS.md, "E1 done — 2026-12-07".
 - **Done (2026-12-07):** E2 (game feel) in one local commit on `task/extras`, not pushed. Checks: EXTRAS.md, "E2 done — 2026-12-07".
 - **Done (2026-12-07):** owner pushed `51a8143`: CI run 47793947332 green, 5 of 5 (F33 closed). Owner switched Pages to "GitHub Actions" (F34). E3 (sound and music) built in one local commit on `task/extras` with provisional sounds. Checks: EXTRAS.md, "E3 status — 2026-12-07".
-- **Next:** owner auditions `.local/audition/index.html` and picks A or B per sound; then rerun `package.py`, amend E3. Then E4 (Pages deploy workflow), E5 (README GIF). Merging PR #1 is the owner's call.
+- **Done (2026-12-07):** E4 (Pages workflow, README badge and demo link) in one local commit on `task/extras`. Checks: EXTRAS.md, "E4 status — 2026-12-07".
+- **Next:** E5 (README GIF). Owner: audition `.local/audition/index.html` (A or B per sound; then rerun `package.py` and amend E3); allow `task/extras` in Settings → Environments → github-pages; push `task/extras` to deploy. Merging PR #1 is the owner's call.
 - **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; pushes only on the owner's request (so far `dc784c7`, `12045cf`, `23811bd` + `332ddf5`). Seen 2026-12-07: the repo is **public** and GitHub Pages is on, serving branch `task/core` from `/` (the raw source, not the Vite build; see F34). E4 replaces that with an Actions deploy of `dist/`.
 - **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
 - **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
@@ -173,6 +174,13 @@ Working decisions — E3 (2026-12-07):
 - **Unlock:** the `AudioContext` is created, and the files fetched, on the first press of „Нова битка“, „Повтори“ or „Опитай пак“, so nothing loads before the first battle. Every button press clicks (`tap`); the very first one is silent because the files are still decoding.
 - **Sound button:** icon-only, 44 × 44, leading in the controls bar (a setting, not an action); a speaker with waves or with a cross, so the state shows by shape; accessible name "Звук: включен" / "Звук: изключен"; a toggle announces "Звукът е изключен." / "Звукът е включен."; remembered in `localStorage` (`pokemon-battle:muted`; blocked storage means "on" and no error). On a 390 px phone the bar is two rows: sound, speed, skip / replay, new battle.
 - **Picks are provisional:** option A of each shortlist until the owner listens (`.local/audition/index.html`).
+
+Working decisions — E4 (2026-12-07):
+
+- **Base path:** Vite keeps `base: './'` (set on `task/core`), which already works at `/pokemon-battle/`; no `VITE_BASE` variable as EXTRAS.md planned. Sounds use `import.meta.env.BASE_URL` (`./`), so they resolve under the same path.
+- **Trigger:** `pages.yml` deploys on pushes to `main` **and `task/extras`**, plus on demand. EXTRAS.md said `main` only, but `main` holds only the plan until the owner merges, and a `workflow_dispatch` workflow must be on the default branch to be started from the Actions tab. The `github-pages` environment currently allows `main` and `task/core` only (read 2026-12-07), so the owner must add `task/extras` there, or the deploy job fails with a branch-policy error. Reverse: drop `task/extras` from `branches`.
+- **Actions:** `checkout@v5` and `setup-node@v5` as in `ci.yml` (proven green), `upload-pages-artifact@v5` and `deploy-pages@v5` (latest majors, read 2026-12-07); no `configure-pages` (it is only needed for a framework's base URL). `npm run check` runs before the build, so a red test blocks the deploy.
+- **CI on push:** left as it is (pull requests and on demand). Its reason, saving a private repo's minutes, is gone now that the repo is public; adding `push:` is the owner's call.
 
 - **Probe pitfall (2026-12-07):** `page.evaluate(() => gsap.globalTimeline.pause())` returns the timeline, and Playwright serialising that object graph mid-battle closed the page. Wrap such calls in braces so they return nothing.
 
