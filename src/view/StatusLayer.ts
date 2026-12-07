@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import { Button } from './Button';
-import type { Rect } from './layout';
+import { placeCentred, type Anchor, type Rect } from './layout';
 import type { Theme } from './theme';
 import { FONT } from './fonts';
 
@@ -9,7 +9,8 @@ export type StatusMode =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'winner'; name: string }
+  /** `anchor`: the free spot to centre the line on (see `winnerAnchor`). */
+  | { kind: 'winner'; name: string; anchor: Anchor }
   | { kind: 'hidden' };
 
 const PAD = 20;
@@ -141,9 +142,14 @@ export class StatusLayer extends Container {
       this.pill.roundRect(-w / 2, -PAD, w, h, 16).fill({ color: this.theme.background, alpha: 0.92 });
     }
 
-    // Centre the stack in the area; the winner line goes to the top edge instead, so it
-    // never covers the winner's name and HP. Whole pixels keep the text crisp.
-    const top = this.mode.kind === 'winner' ? a.y + PAD + 8 : a.y + (a.height - y) / 2;
-    this.position.set(Math.round(a.x + a.width / 2), Math.round(top));
+    // Centre the stack in the area. The winner line goes to the edge on the loser's side
+    // instead, so it never covers the winner's name, HP or sprite. Whole pixels keep the text crisp.
+    if (this.mode.kind === 'winner') {
+      const w = this.message.width;
+      const p = placeCentred(a, this.mode.anchor, w, this.message.height, PAD);
+      this.position.set(Math.round(p.x + w / 2), Math.round(p.y));
+    } else {
+      this.position.set(Math.round(a.x + a.width / 2), Math.round(a.y + (a.height - y) / 2));
+    }
   }
 }

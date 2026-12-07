@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWorld, flowRows, LANDSCAPE, pickOrientation, PORTRAIT } from '../src/view/layout';
+import { fitWorld, flowRows, LANDSCAPE, pickOrientation, placeCentred, PORTRAIT, winnerAnchor } from '../src/view/layout';
 
 describe('pickOrientation', () => {
   it('portrait only when taller than wide', () => {
@@ -37,5 +37,61 @@ describe('flowRows', () => {
     expect(items[0]?.y).toBe(0);
     expect(items[1]?.y).toBe(0);
     expect(items[2]?.y).toBe(56);
+  });
+});
+
+describe('winner line placement (F32)', () => {
+  it('goes to the edge on the loser’s side: bottom when the upper fighter wins, top otherwise', () => {
+    // Both layouts put the right fighter higher.
+    for (const layout of [LANDSCAPE, PORTRAIT]) {
+      expect(winnerAnchor(layout, 'right')).toEqual({ x: 0.5, y: 1 });
+      expect(winnerAnchor(layout, 'left')).toEqual({ x: 0.5, y: 0 });
+    }
+  });
+
+  it('centres the box on the anchor when it fits', () => {
+    const area = { x: 60, y: 0, width: 1160, height: 652 };
+    expect(placeCentred(area, { x: 0.5, y: 0.5 }, 200, 40, 20)).toEqual({ x: 60 + 580 - 100, y: 326 - 20 });
+  });
+
+  it('moves the box in to keep the padding at the edges', () => {
+    const area = { x: 0, y: 13, width: 390, height: 693 };
+    expect(placeCentred(area, { x: 0.5, y: 0 }, 260, 36, 20)).toEqual({ x: 65, y: 13 + 20 });
+    expect(placeCentred(area, { x: 0.5, y: 1 }, 260, 36, 20)).toEqual({ x: 65, y: 13 + 693 - 20 - 36 });
+    expect(placeCentred(area, { x: 1, y: 0 }, 260, 36, 20)).toEqual({ x: 390 - 20 - 260, y: 33 });
+  });
+
+  it('centres a box wider than the area', () => {
+    const p = placeCentred({ x: 10, y: 0, width: 100, height: 100 }, { x: 0, y: 0.5 }, 140, 20, 20);
+    expect(p.x).toBe(10 + (100 - 140) / 2);
+  });
+
+  it('on screen, the line clears the winner’s sprite and info block in every layout and size', () => {
+    // Winner's box in world px, worst case: the full 96 px sprite box, and the info block
+    // as high as PokemonView puts it for a sprite whose first opaque row is row 6.
+    const LINE_W = 320; // a long name at 30 px bold
+    const LINE_H = 42;
+    for (const [layout, size] of [
+      [LANDSCAPE, { width: 1280, height: 652 }],
+      [LANDSCAPE, { width: 640, height: 292 }], // 1280 × 720 at 200 % zoom
+      [PORTRAIT, { width: 390, height: 714 }],
+    ] as const) {
+      const fit = fitWorld({ x: 0, y: 0, ...size }, layout);
+      const area = { x: fit.x, y: fit.y, width: layout.width * fit.scale, height: layout.height * fit.scale };
+      for (const winner of ['left', 'right'] as const) {
+        const home = layout[winner];
+        const half = (96 * layout.spriteScale) / 2;
+        const infoTop = Math.max(6, home.y + (6 - 48) * layout.spriteScale - 8 - 66 * layout.textScale);
+        const box = {
+          top: fit.y + infoTop * fit.scale,
+          bottom: fit.y + (home.y + half) * fit.scale,
+          left: fit.x + (home.x - Math.max(half, layout.barWidth / 2)) * fit.scale,
+          right: fit.x + (home.x + Math.max(half, layout.barWidth / 2)) * fit.scale,
+        };
+        const p = placeCentred(area, winnerAnchor(layout, winner), LINE_W, LINE_H, 20);
+        const clear = p.y + LINE_H <= box.top || p.y >= box.bottom || p.x + LINE_W <= box.left || p.x >= box.right;
+        expect(clear, `${layout.orientation} ${size.width} winner ${winner}`).toBe(true);
+      }
+    }
   });
 });

@@ -1,5 +1,6 @@
 // Pure layout maths: the virtual "world" the battle is drawn in, how it fits the
 // screen, and how the control buttons flow into rows. No pixi.js import.
+import type { Side } from '../battle/types';
 
 export type Orientation = 'landscape' | 'portrait';
 
@@ -69,6 +70,34 @@ export function fitWorld(area: Rect, world: WorldLayout): { scale: number; x: nu
     scale,
     x: area.x + (area.width - world.width * scale) / 2,
     y: area.y + (area.height - world.height * scale) / 2,
+  };
+}
+
+/** A point as fractions (0..1) of the battlefield's width and height, so it survives rescaling. */
+export interface Anchor {
+  x: number;
+  y: number;
+}
+
+/**
+ * Where "X печели!" goes: centred, at the edge on the loser's side. The fighters stand
+ * one high and one low, so the edge beyond the fainted loser is empty. A fixed top edge
+ * covered the winner's own name and HP bar whenever the upper fighter won (F32).
+ */
+export function winnerAnchor(layout: WorldLayout, winner: Side): Anchor {
+  const upper: Side = layout.left.y < layout.right.y ? 'left' : 'right';
+  return { x: 0.5, y: winner === upper ? 1 : 0 };
+}
+
+/**
+ * Top-left corner of a `w × h` box centred on `anchor` inside `area`, moved in to keep
+ * `pad` from the edges. A box larger than the area is centred in it.
+ */
+export function placeCentred(area: Rect, anchor: Anchor, w: number, h: number, pad: number): Point {
+  const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+  return {
+    x: clamp(area.x + anchor.x * area.width - w / 2, area.x + pad, area.x + area.width - pad - w),
+    y: clamp(area.y + anchor.y * area.height - h / 2, area.y + pad, area.y + area.height - pad - h),
   };
 }
 

@@ -5,7 +5,7 @@ import { simulateBattle } from '../battle/engine';
 import type { Rng, Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
 import type { Button } from '../view/Button';
-import type { WorldLayout } from '../view/layout';
+import { winnerAnchor, type Anchor, type WorldLayout } from '../view/layout';
 import type { StatusLayer } from '../view/StatusLayer';
 import type { Theme } from '../view/theme';
 import { errorMessage, startAnnouncement, turnAnnouncement, type FailPhase } from './messages';
@@ -151,7 +151,7 @@ export class BattleController {
       if (stale()) return;
 
       const winner = result[result.winner].pokemon.displayName;
-      this.setState('done', winner);
+      this.setState('done', winner, winnerAnchor(layout, result.winner));
       this.d.announce(`${winner} печели!`);
     } catch (err) {
       if (stale()) return;
@@ -169,7 +169,8 @@ export class BattleController {
     }
   }
 
-  private setState(state: BattleState, detail = ''): void {
+  /** `detail`: winner name or error message; `anchor`: where the winner line goes. */
+  private setState(state: BattleState, detail = '', anchor: Anchor = { x: 0.5, y: 0.5 }): void {
     this.state = state;
     const { newBattle, skip } = this.d.buttons;
     newBattle.enabled = state !== 'loading' && state !== 'fighting';
@@ -187,7 +188,7 @@ export class BattleController {
         this.d.status.show({ kind: 'hidden' });
         break;
       case 'done':
-        this.d.status.show({ kind: 'winner', name: detail });
+        this.d.status.show({ kind: 'winner', name: detail, anchor });
         break;
       case 'error':
         this.d.status.show({ kind: 'error', message: detail });
