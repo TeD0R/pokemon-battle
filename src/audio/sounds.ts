@@ -56,6 +56,10 @@ export interface AudioOut {
   startMusic(): void;
   /** Fade the music out over `seconds` and stop it. */
   stopMusic(seconds: number): void;
+  /** Starts loading a Pokémon's cry (X7) so it is ready when the fighter enters; null: no cry. */
+  loadCry(url: string | null): void;
+  /** Plays a loaded cry; one still loading, failed or null stays silent. */
+  playCry(url: string | null, rate?: number): void;
 }
 
 export const SILENT: AudioOut = {
@@ -64,4 +68,6 @@ export const SILENT: AudioOut = {
   stopSfx() {},
   startMusic() {},
   stopMusic() {},
+  loadCry() {},
+  playCry() {},
 };

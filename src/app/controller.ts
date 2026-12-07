@@ -135,6 +135,9 @@ export class BattleController {
       const plan = planBattle(seed);
       const [left, right] = await this.d.api.fetchPair(plan.ids);
       if (stale()) return;
+      // Cries decode while the sprites load; one that is not ready by the entrance stays silent.
+      this.d.audio.loadCry(left.cry);
+      this.d.audio.loadCry(right.cry);
 
       phase = 'sprites';
       const picked = this.pickSprites(left, right);
@@ -210,13 +213,15 @@ export class BattleController {
   }
 
   /**
-   * X10: the pair of the next „Нова битка“ (data and sprites) loads while this battle plays,
+   * X10: the pair of the next „Нова битка“ (data, sprites, cries) loads while this battle plays,
    * so the next one starts at once. A failure is ignored here: the API caches successes
    * only, so the battle itself loads again and reports the error.
    */
   private async prefetch(seed: number): Promise<void> {
     try {
       const [left, right] = await this.d.api.fetchPair(planBattle(seed).ids);
+      this.d.audio.loadCry(left.cry);
+      this.d.audio.loadCry(right.cry);
       const picked = this.pickSprites(left, right);
       await this.d.loadTextures([picked.left, picked.right]);
     } catch {

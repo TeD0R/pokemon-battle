@@ -25,6 +25,8 @@ export interface Pokemon {
   back: string | null;
   /** Type names in slot order, e.g. `["grass", "poison"]`. */
   types: string[];
+  /** `cries.latest` (an OGG file); `null` when the API has none. */
+  cry: string | null;
 }
 
 /** A Pokémon placed on one side of the battle. */

@@ -70,7 +70,7 @@ function dataError(message: string): PokeApiError {
 export function mapPokemon(json: unknown): Pokemon {
   if (!isRecord(json)) throw dataError('Response is not an object');
 
-  const { id, name, stats, sprites, types } = json;
+  const { id, name, stats, sprites, types, cries } = json;
   if (typeof id !== 'number' || !Number.isInteger(id)) throw dataError('Missing id');
   if (typeof name !== 'string' || name.length === 0) throw dataError('Missing name');
 
@@ -119,6 +119,8 @@ export function mapPokemon(json: unknown): Pokemon {
     // An empty string is no URL: treat it like a missing back sprite (mirrored front instead).
     back: typeof back === 'string' && back.length > 0 ? back : null,
     types: typed.map((t) => t.name),
+    // Optional extra (X7): a missing or odd value means no cry, never an error.
+    cry: isRecord(cries) && typeof cries.latest === 'string' && cries.latest.length > 0 ? cries.latest : null,
   };
 }
 

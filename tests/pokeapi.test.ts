@@ -116,6 +116,7 @@ describe('mapPokemon', () => {
       front: pikachuJson.sprites.front_default,
       back: pikachuJson.sprites.back_default,
       types: ['electric'],
+      cry: null,
     });
   });
 
@@ -125,6 +126,18 @@ describe('mapPokemon', () => {
     const p = mapPokemon(json);
     expect(p.back).toBeNull();
     expect(pickSprites(p)).toMatchObject({ left: p.front, mirrored: true });
+  });
+
+  it('maps cries.latest to cry (X7); a missing or odd value is no cry, not an error', () => {
+    const url = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg';
+    const withCry = PIKACHU() as Record<string, unknown>;
+    withCry.cries = { latest: url, legacy: 'x.ogg' };
+    expect(mapPokemon(withCry).cry).toBe(url);
+    for (const cries of [undefined, null, {}, { latest: null }, { latest: '' }, { latest: 7 }, 'x.ogg']) {
+      const json = PIKACHU() as Record<string, unknown>;
+      json.cries = cries;
+      expect(mapPokemon(json).cry).toBeNull();
+    }
   });
 
   it('keeps the mr-mime fixture types in slot order', () => {

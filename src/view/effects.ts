@@ -3,7 +3,7 @@
 import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import { effectSound, type SfxId } from '../audio/sounds';
-import type { TurnEvent } from '../battle/types';
+import type { Side, TurnEvent } from '../battle/types';
 import type { WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
@@ -26,13 +26,17 @@ export interface FxContext {
    * frame they belong to and follow ×2; "Пропусни" silences the calls it jumps over.
    */
   sound: (id: SfxId, rate?: number) => void;
+  /** Plays a fighter's cry (X7), with the same rules as `sound`. */
+  cry: (side: Side, rate?: number) => void;
 }
 
-/** Both fighters slide in from their own side, then their name and HP fade in. */
+/** Both fighters slide in from their own side and cry as they land; then their name and HP fade in. */
 export function enterTimeline(left: PokemonView, right: PokemonView, ctx: FxContext): gsap.core.Timeline {
   const layout = ctx.layout;
   const tl = gsap.timeline();
   tl.call(() => ctx.sound('enter'), undefined, 0)
+    .call(() => ctx.cry('left'), undefined, 0.2)
+    .call(() => ctx.cry('right'), undefined, 0.7)
     .from(left, { x: -160, duration: 0.8, ease: 'power3.out' }, 0)
     .from(right, { x: layout.width + 160, duration: 0.8, ease: 'power3.out' }, 0.1)
     .from([left.info, right.info], { alpha: 0, duration: 0.3 }, 0.75)
@@ -188,10 +192,11 @@ export function turnTimeline(
   return tl;
 }
 
-/** The loser drops and fades away. */
-export function faintTimeline(loser: PokemonView, ctx: FxContext): gsap.core.Timeline {
+/** The loser gives a lower cry, then drops and fades away. */
+export function faintTimeline(loser: PokemonView, side: Side, ctx: FxContext): gsap.core.Timeline {
   const tl = gsap.timeline();
-  tl.call(() => ctx.sound('faint'), undefined, 0.2).to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
+  tl.call(() => ctx.cry(side, 0.85), undefined, 0)
+    .call(() => ctx.sound('faint'), undefined, 0.2).to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
     .to(loser.info, { alpha: 0, duration: 0.4 }, 0.35)
     .to(loser.ground, { alpha: 0.25, duration: 0.5 }, 0.35)
     .set({}, {}, '+=0.15');

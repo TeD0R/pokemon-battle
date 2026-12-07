@@ -4,6 +4,8 @@
 import { readMuted, SOUND_IDS, soundUrl, writeMuted, type AudioOut, type SfxId, type SoundId } from './sounds';
 
 const MUSIC_LEVEL = 0.8;
+/** PokeAPI cries peak at 0 dBFS (mean −8 to −15 dB); −12 dB puts them level with the effects. */
+const CRY_LEVEL = 0.25;
 
 export class AudioEngine implements AudioOut {
   private ctx: AudioContext | null = null;
@@ -11,6 +13,9 @@ export class AudioEngine implements AudioOut {
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private readonly buffers = new Map<SoundId, AudioBuffer>();
+  /** Cries by URL: a buffer, or null once loading failed (so a replay does not fetch again). */
+  private readonly cries = new Map<string, AudioBuffer | null>();
+  private readonly cryLoads = new Set<string>();
   private readonly sfxSources = new Set<AudioBufferSourceNode>();
   private music: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** startMusic() was called before the loop finished decoding. */
@@ -58,16 +63,50 @@ export class AudioEngine implements AudioOut {
   }
 
   play(id: SfxId, rate = 1): void {
+    this.playBuffer(this.buffers.get(id), rate, 1);
+  }
+
+  loadCry(url: string | null): void {
+    const ctx = this.ctx;
+    if (!ctx || !url || this.cries.has(url) || this.cryLoads.has(url)) return;
+    this.cryLoads.add(url);
+    void (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        this.cries.set(url, await ctx.decodeAudioData(await res.arrayBuffer()));
+      } catch (err) {
+        // E.g. a browser that cannot decode OGG: that fighter stays quiet.
+        this.cries.set(url, null);
+        console.warn('Cry not loaded:', url, err);
+      } finally {
+        this.cryLoads.delete(url);
+      }
+    })();
+  }
+
+  playCry(url: string | null, rate = 1): void {
+    if (url) this.playBuffer(this.cries.get(url) ?? undefined, rate, CRY_LEVEL);
+  }
+
+  /** One effect or cry on the SFX bus; tracked so "Пропусни" can stop it. */
+  private playBuffer(buffer: AudioBuffer | undefined, rate: number, level: number): void {
     const { ctx, sfxBus } = this;
-    const buffer = this.buffers.get(id);
     // Muted or not decoded yet: skip it (every sound has a visual counterpart).
     if (!ctx || !sfxBus || !buffer || this.mutedFlag) return;
     const src = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate });
-    src.connect(sfxBus);
+    const gain = level === 1 ? null : new GainNode(ctx, { gain: level });
+    if (gain) {
+      src.connect(gain);
+      gain.connect(sfxBus);
+    } else {
+      src.connect(sfxBus);
+    }
     this.sfxSources.add(src);
     src.onended = () => {
       this.sfxSources.delete(src);
       src.disconnect();
+      gain?.disconnect();
     };
     src.start();
   }

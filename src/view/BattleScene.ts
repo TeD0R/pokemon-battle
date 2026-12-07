@@ -51,7 +51,10 @@ export class BattleScene {
     const sound = (id: Parameters<AudioOut['play']>[0], rate?: number) => {
       if (!this.silent) audio.play(id, rate);
     };
-    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: this.root, layout, theme, reducedMotion, sound };
+    const cry = (side: Side, rate?: number) => {
+      if (!this.silent) audio.playCry(result[side].pokemon.cry, rate);
+    };
+    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: this.root, layout, theme, reducedMotion, sound, cry };
   }
 
   /** Slide in; once both stand, they start breathing (not under reduced motion). */
@@ -74,7 +77,7 @@ export class BattleScene {
   }
 
   faint(side: Side): Promise<PlayResult> {
-    return this.run(faintTimeline(this.views[side], this.ctx));
+    return this.run(faintTimeline(this.views[side], side, this.ctx));
   }
 
   /**
