@@ -30,7 +30,8 @@ export const LANDSCAPE: WorldLayout = {
   width: 800,
   height: 450,
   left: { x: 215, y: 300 },
-  right: { x: 585, y: 190 },
+  // Low enough that the info block fits above a sprite drawn to the top of its box (F39).
+  right: { x: 585, y: 212 },
   spriteScale: 2.75,
   barWidth: 180,
   textScale: 1,
@@ -69,6 +70,33 @@ export function arenaGeometry(layout: WorldLayout): { horizonY: number; lines: n
   const depth = layout.height - horizonY;
   const lines = [0.08, 0.22, 0.42, 0.68].map((f) => Math.round(horizonY + depth * f));
   return { horizonY, lines };
+}
+
+/** Height of a fighter's info block (name, HP bar and "HP x / y"), in world px. */
+export function infoHeight(layout: WorldLayout): number {
+  return Math.round(66 * layout.textScale);
+}
+
+/**
+ * Top of a fighter's info block, relative to its home point: 8 above the drawn Pokémon
+ * (`contentTop`, also relative to the home point), and never closer than 6 to the
+ * world's top edge. The layouts leave room for a sprite drawn to the very top of its
+ * box, so the edge limit only matters for art taller than that.
+ */
+export function infoTop(layout: WorldLayout, side: Side, contentTop: number): number {
+  return Math.max(6 - layout[side].y, Math.round(contentTop - 8 - infoHeight(layout)));
+}
+
+/**
+ * Scale for an animated sprite (X9) of `width × height` px: the still sprites' scale, or
+ * less when the GIF, standing on the ground line, would reach past the still sprite's
+ * 96 × 96 box (above it or to its sides). The layout rules made for the still sprites (the
+ * info block above, F39; the winner line, F32) then hold for GIFs too. Of ids 1–151,
+ * 13 front and 18 back GIFs are drawn smaller, most by less than a tenth.
+ */
+export function gifScale(layout: WorldLayout, width: number, height: number): number {
+  const above = SPRITE_SIZE / 2 + groundOf(layout).y / layout.spriteScale; // box px above the ground line
+  return layout.spriteScale * Math.min(1, above / height, SPRITE_SIZE / width);
 }
 
 export function pickOrientation(width: number, height: number): Orientation {

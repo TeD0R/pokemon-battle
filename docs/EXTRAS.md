@@ -219,6 +219,7 @@ PokeAPI's Black/White animated GIFs, with the same left/right and mirror rule; a
 | No `ImageDecoder` (Chrome with it deleted) | `?animated` plays with the still sprites: both `Sprite`, 0 GIF requests, 0 errors |
 | Firefox 159 (headless) | `ImageDecoder` present, decodes Machamp's GIF: 63 frames of 63 × 77 |
 | Build | the GIF player is its own 11.8 kB chunk; the main chunk only holds the dynamic import |
+| Later (F39 fix, 2026-12-07) | a GIF that would reach past the still sprite's 96 × 96 box is drawn smaller (13 front and 18 back GIFs of 151, most by less than a tenth), so its name and HP block keep their gap; checks in PLAN.md, "F39 fix — 2026-12-07" |
 
 ### Regression after the second round
 

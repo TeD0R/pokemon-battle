@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, Texture, type DestroyOptions } from 'pixi.js';
 import type { GifSprite } from 'pixi.js/gif';
 import type { Fighter } from '../battle/types';
-import { groundOf, SPRITE_SIZE, type WorldLayout } from './layout';
+import { gifScale, groundOf, infoTop, SPRITE_SIZE, type WorldLayout } from './layout';
 import type { Theme } from './theme';
 import { gifSprite, type SpriteArt } from './gifSprites';
 import { HpBar } from './HpBar';
@@ -42,6 +42,7 @@ export class PokemonView extends Container {
     const g = groundOf(layout);
     // Top of the drawn Pokémon, relative to the view's origin.
     let contentTop: number;
+    let scale = this.spriteScale;
     if (art instanceof Texture) {
       this.sprite = new Sprite(art);
       this.sprite.anchor.set(0.5);
@@ -51,14 +52,16 @@ export class PokemonView extends Container {
       contentTop = (topRow - SPRITE_SIZE / 2) * this.spriteScale;
     } else {
       // A GIF is cropped to the Pokémon at the same pixel size: its bottom edge goes on the
-      // ground line, at rest position (0, 0) like the still sprite.
+      // ground line, at rest position (0, 0) like the still sprite. A GIF that would reach
+      // past the still sprite's box is drawn smaller (F39).
       this.gif = gifSprite(art, playing);
       this.sprite = this.gif;
-      const h = art.height * this.spriteScale;
+      scale = gifScale(layout, art.width, art.height);
+      const h = art.height * scale;
       this.sprite.anchor.set(0.5, 1 - g.y / h);
       contentTop = g.y - h;
     }
-    this.sprite.scale.set(mirrored ? -this.spriteScale : this.spriteScale, this.spriteScale);
+    this.sprite.scale.set(mirrored ? -scale : scale, scale);
 
     this.groundY = g.y;
     this.platform = { rx: g.rx, ry: g.ry };
@@ -78,10 +81,7 @@ export class PokemonView extends Container {
     this.info.addChild(this.nameText, this.hpBar);
     // Info block just above the drawn Pokémon.
     this.headY = contentTop;
-    const infoHeight = Math.round(66 * layout.textScale);
-    // Never above the top edge of the world.
-    const infoY = Math.max(-home.y + 6, Math.round(contentTop - 8 - infoHeight));
-    this.info.position.set(-layout.barWidth / 2, infoY);
+    this.info.position.set(-layout.barWidth / 2, infoTop(layout, fighter.side, contentTop));
 
     this.addChild(this.shadow, this.body, this.info);
     this.drawShadow(theme);
