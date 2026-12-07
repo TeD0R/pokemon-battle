@@ -5,11 +5,11 @@
     "moment": "button press",
     "prompt": "TrackType: SFX. A soft short click of a small plastic button pressed by a finger, recorded dry, very close microphone. One single hit, then silence.",
     "seed": 24,
-    "take": 0,
+    "take": 3,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
-    "channels": 1,
-    "seconds": 0.04
+    "channels": 2,
+    "seconds": 0.03
   },
   {
     "id": "hit",
@@ -17,11 +17,11 @@
     "moment": "normal hit",
     "prompt": "TrackType: SFX. A punchy cartoon impact, a soft fist hitting a padded cushion, recorded dry, close microphone. One single hit, then silence.",
     "seed": 21,
-    "take": 0,
+    "take": 2,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 1,
-    "seconds": 0.14
+    "seconds": 0.16
   },
   {
     "id": "crit",
@@ -29,11 +29,11 @@
     "moment": "critical hit",
     "prompt": "TrackType: SFX. A heavy punchy impact with a bright metallic ring, a mallet striking a thick steel plate, recorded dry, short. One single hit, then silence.",
     "seed": 22,
-    "take": 0,
+    "take": 3,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 2,
-    "seconds": 0.33
+    "seconds": 0.235
   },
   {
     "id": "weak",
@@ -41,11 +41,11 @@
     "moment": "not very effective",
     "prompt": "TrackType: SFX. A dull muted thud, a pillow dropped on a wooden floor, soft and short, recorded dry. One single hit, then silence.",
     "seed": 23,
-    "take": 1,
+    "take": 2,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 1,
-    "seconds": 0.14
+    "seconds": 0.1
   },
   {
     "id": "attack",
@@ -53,11 +53,11 @@
     "moment": "jump towards the target",
     "prompt": "TrackType: SFX. A short rising whoosh, quick and light, a thin stick swung fast past the microphone, dry",
     "seed": 26,
-    "take": 0,
+    "take": 1,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 1,
-    "seconds": 0.465
+    "seconds": 0.6
   },
   {
     "id": "enter",
@@ -65,7 +65,7 @@
     "moment": "fighters slide in",
     "prompt": "TrackType: SFX. A fast airy whoosh, a cloth swish passing close to the microphone, dry",
     "seed": 25,
-    "take": 1,
+    "take": 3,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 1,
@@ -77,10 +77,10 @@
     "moment": "super effective",
     "prompt": "TrackType: SFX. A bright rising two-note chime, glass bells struck quickly one after the other, short, clean",
     "seed": 27,
-    "take": 1,
+    "take": 2,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
-    "channels": 1,
+    "channels": 2,
     "seconds": 0.9
   },
   {
@@ -89,7 +89,7 @@
     "moment": "network error",
     "prompt": "TrackType: SFX. A gentle low two-note electronic blip, soft sine tones falling in pitch, short, not harsh",
     "seed": 28,
-    "take": 3,
+    "take": 2,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 2,
@@ -101,7 +101,7 @@
     "moment": "fighter falls",
     "prompt": "TrackType: SFX. A descending soft synth slide, a warm square wave falling in pitch, ending with a light thump",
     "seed": 29,
-    "take": 2,
+    "take": 0,
     "model": "stabilityai/stable-audio-3-small-sfx",
     "generated": "2026-12-07",
     "channels": 2,
@@ -111,27 +111,27 @@
     "id": "victory",
     "file": "audio/victory.flac",
     "moment": "winner shown",
-    "prompt": "TrackType: SFX. A short triumphant chiptune fanfare, three bright square wave notes rising, then one held note, about two seconds",
-    "seed": 30,
-    "take": 2,
-    "model": "stabilityai/stable-audio-3-small-sfx",
+    "prompt": "TrackType: SFX. TrackType: Instrument. A short triumphant chiptune fanfare, three bright square wave notes rising, then one held note, about two seconds",
+    "seed": 31,
+    "take": 0,
+    "model": "stabilityai/stable-audio-3-small-music",
     "generated": "2026-12-07",
     "channels": 1,
-    "seconds": 2.0
+    "seconds": 1.955
   },
   {
     "id": "battle",
     "file": "audio/battle.flac",
     "moment": "battle music loop",
     "prompt": "TrackType: Instrument. Energetic upbeat 8-bit chiptune battle loop, square wave lead melody, driving arpeggiated bass, punchy noise drums, heroic and playful, 150 BPM",
-    "seed": 32,
-    "take": 3,
+    "seed": 11,
+    "take": 1,
     "model": "stabilityai/stable-audio-3-small-music",
-    "generated": "2026-12-07",
+    "generated": "2026-12-06",
     "channels": 2,
-    "seam": "crossfaded 30 ms with the take continuation (offset 0.399 s, match 0.998)",
+    "seam": "crossfaded 30 ms with the take continuation (offset 0.216 s, match 0.999)",
     "lufs": -20.0,
     "seconds": 12.8,
-    "seam_jump": 0.0063
+    "seam_jump": 0.0123
   }
 ]

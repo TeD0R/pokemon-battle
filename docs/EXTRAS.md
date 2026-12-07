@@ -12,7 +12,7 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 |---|---|---|---|
 | E1 ✅ | X3 Seeded battles + replay | touches the core (RNG, ids); cheapest while the code is fresh | core steps 2, 3, 7 |
 | E2 ✅ | X4 Game feel | builds on the effects in core step 6 | core step 6 |
-| E3 🟡 | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
+| E3 ✅ | X2 Sound and music | needs E2's final timings to place sounds; needs listening rounds with the owner | E2 |
 | E4 🟡 | X1 CI + live demo | deploy once the app is stable | E1–E3; owner makes the repo public |
 | E5 ✅ | X8 README GIF | records the final look | E2, E3 |
 
@@ -101,7 +101,9 @@ Built as planned; the numbers and choices are in PLAN.md, "Working decisions —
 - Mute: a Pixi button (speaker icon + accessible name "Звук: включен/изключен"), remembered in `localStorage`. Every sound has a visual counterpart (HIG: never sound alone).
 - **Checks:** FLAC decode in Chrome and Firefox (Playwright, both installed); loop seam — decoded length equals 12.8 s × rate; no `AudioContext` running before the first click; mute persists across reload; the guard test (no `setTimeout`) still passes. Safari cannot be tested here: note it in the README.
 
-### E3 status — 2026-12-07: built, sounds provisional (owner audition pending)
+### E3 status — 2026-12-07: built; owner picked take B for every sound
+
+**Owner audition (2026-12-07): B for all 11 sounds.** `choices.json` now picks B and `public/audio` holds the B takes (1.9 MB): the music loop is the 2026-12-06 take (seed 11, take 1; seam step 0.012 after the crossfade, 0.122 before) and the fanfare is the music-model take (seed 31). Re-check in Chrome: 11 of 11 decoded, loop 614 400 frames; `npm run check` 128 of 128. Firefox decoding was checked on the A takes only (same encoder settings). The rest of this section describes the first (A) build.
 
 Generated 48 SFX takes (4 per sound, 8 for the fanfare across both models) and 4 more music loops with tvai (`.local/audio-gen/gen-e3.sh`, `log.jsonl`); measured them (`analyze.py` → `takes.json`) and shortlisted two per sound (`choices.json`). `package.py` trims, levels and writes the pick of each sound to `public/audio/<id>.flac` plus `sounds.json`, and both shortlisted takes to `.local/audition/` with an `index.html` to listen to them. **Every pick is option A until the owner has listened**; changing `pick` in `choices.json` and rerunning `package.py` swaps a sound. Decisions: PLAN.md, "Working decisions — E3".
 
