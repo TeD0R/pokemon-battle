@@ -1,12 +1,10 @@
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import type { Fighter } from '../battle/types';
-import type { WorldLayout } from './layout';
+import { infoTop, SPRITE_SIZE, type WorldLayout } from './layout';
 import type { Theme } from './theme';
 import { HpBar } from './HpBar';
 import { FONT, worldTextResolution } from './fonts';
 import { opaqueTopRow } from './spriteBounds';
-
-const SPRITE_SIZE = 96; // PokeAPI sprites are 96 × 96
 
 /**
  * One fighter: a ground shadow, the sprite (anchor 0.5, so a mirrored sprite stays
@@ -50,10 +48,7 @@ export class PokemonView extends Container {
     const topRow = opaqueTopRow(texture) ?? SPRITE_SIZE / 3;
     const contentTop = (topRow - SPRITE_SIZE / 2) * this.spriteScale;
     this.headY = contentTop;
-    const infoHeight = Math.round(66 * layout.textScale);
-    // Never above the top edge of the world.
-    const infoY = Math.max(-home.y + 6, Math.round(contentTop - 8 - infoHeight));
-    this.info.position.set(-layout.barWidth / 2, infoY);
+    this.info.position.set(-layout.barWidth / 2, infoTop(layout, fighter.side, contentTop));
 
     this.addChild(this.ground, this.sprite, this.info);
     this.drawGround(theme);

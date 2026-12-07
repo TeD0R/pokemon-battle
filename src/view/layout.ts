@@ -30,7 +30,8 @@ export const LANDSCAPE: WorldLayout = {
   width: 800,
   height: 450,
   left: { x: 215, y: 300 },
-  right: { x: 585, y: 190 },
+  // Low enough that the info block fits above a sprite drawn to the top of its box (F39).
+  right: { x: 585, y: 212 },
   spriteScale: 2.75,
   barWidth: 180,
   textScale: 1,
@@ -47,6 +48,24 @@ export const PORTRAIT: WorldLayout = {
   barWidth: 180,
   textScale: 1.15,
 };
+
+/** PokeAPI sprites are 96 × 96. */
+export const SPRITE_SIZE = 96;
+
+/** Height of a fighter's info block (name, HP bar and "HP x / y"), in world px. */
+export function infoHeight(layout: WorldLayout): number {
+  return Math.round(66 * layout.textScale);
+}
+
+/**
+ * Top of a fighter's info block, relative to its home point: 8 above the drawn Pokémon
+ * (`contentTop`, also relative to the home point), and never closer than 6 to the
+ * world's top edge. The layouts leave room for a sprite drawn to the very top of its
+ * box, so the edge limit only matters for art taller than that.
+ */
+export function infoTop(layout: WorldLayout, side: Side, contentTop: number): number {
+  return Math.max(6 - layout[side].y, Math.round(contentTop - 8 - infoHeight(layout)));
+}
 
 export function pickOrientation(width: number, height: number): Orientation {
   return height > width ? 'portrait' : 'landscape';
