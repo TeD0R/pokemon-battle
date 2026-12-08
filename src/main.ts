@@ -1,10 +1,11 @@
 // Entry point: Pixi application, world container, controls, resize and theme wiring.
 import { gsap } from 'gsap';
-import { Application, Assets, Container, Text, TextureStyle, type Texture } from 'pixi.js';
+import { Application, Assets, Container, Text, TextureStyle, path, type Texture } from 'pixi.js';
 import { createPokeApi, pickTwoIds } from './api/pokeapi';
 import { defaultRng, mulberry32 } from './battle/rng';
 import type { Rng } from './battle/types';
 import { BattleController } from './app/controller';
+import { loadWithDeadline, pixiForgetter } from './app/deadline';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
@@ -33,6 +34,23 @@ function readDevFlags(): DevFlags {
     forceMirror: q.has('forceMirror'),
     seed: seed !== null && seed !== '' && Number.isFinite(Number(seed)) ? Number(seed) : null,
   };
+}
+
+/** Sprites get the same deadline as each PokeAPI request. */
+const SPRITE_TIMEOUT_MS = 8000;
+
+/**
+ * `Assets.load` with a deadline (F45): a stalled request ends in the sprite error and
+ * „Опитай пак“ instead of an endless loader. The timed-out request is dropped from Pixi's
+ * loader, which would otherwise hand the same stalled promise to the retry.
+ */
+function loadSprites(urls: string[]): Promise<Record<string, Texture>> {
+  const forget = pixiForgetter({
+    cache: Assets.cache,
+    promiseCache: Assets.loader.promiseCache,
+    toKey: (url) => path.toAbsolute(url),
+  });
+  return loadWithDeadline(urls, (u) => Assets.load<Texture>(u), SPRITE_TIMEOUT_MS, forget);
 }
 
 /** Reads `env(safe-area-inset-*)` through a hidden probe element. */
@@ -169,7 +187,7 @@ async function main(): Promise<void> {
     api,
     rng,
     pickIds: () => pickTwoIds(rng),
-    loadTextures: (urls) => Assets.load<Texture>(urls),
+    loadTextures: loadSprites,
     world,
     status,
     buttons: { newBattle, speed, skip },

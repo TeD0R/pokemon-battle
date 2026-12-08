@@ -2,38 +2,12 @@
 
 Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). Optional extras: [EXTRAS.md](EXTRAS.md).
 
-## Handover (2026-12-06)
+## Status (2026-12-08)
 
-This section is the project's handover (working decision 2026-12-06: no separate HANDOVER file, so the repo stays lean for reviewers; reverse by moving it to `HANDOVER.md` or `docs/` before submission).
+This is the core task as merged into `main`: the plan, the decisions and the dated record of the checks behind them. The optional extras, their notes and the findings register from F34 on continue on the [`task/extras`](https://github.com/TeD0R/pokemon-battle/tree/task/extras) branch, which is never merged; its live demo is linked from the README.
 
-- **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
-- **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
-- **Done (2026-12-06, owner request "tidy up, add docker compose + makefile, easy onboarding on Windows, macOS and Linux"):** `task/core` `dc784c7` pushed by the owner's request; on top of it one commit: plan docs moved to `docs/`, dead code removed, `Dockerfile` + `compose.yaml` + `Makefile` + `.nvmrc` + `.gitattributes` + `.editorconfig` + `.github/workflows/ci.yml`, README "Run" section for the three platforms. Checks: "Onboarding checks — 2026-12-06" below. That commit is not pushed.
-- **Done:** onboarding commit `12045cf` pushed; PR #1 (`task/core` → `main`) opened only to run CI, all 5 jobs green. Not merged.
-- **Done (2026-12-07, owner request "fix findings in #1"):** the three review comments on PR #1 (F19–F31 below) fixed in one local commit on `task/core`, not pushed. Checks: "PR #1 review fixes — 2026-12-07" below. CI has not run on it yet (needs a push).
-- **Done (2026-12-07, owner "go"):** F32 (winner line over the winning upper fighter's name and HP bar) fixed in one local commit on `task/core`, not pushed. Checks: "F32 fix — 2026-12-07" below.
-- **Done (2026-12-07):** `task/core` pushed on the owner's request (`6b8df59..332ddf5`); CI run 47785090579: 4 of 5 jobs green, docker failed on a connection reset (F33). Fix in one local commit, not pushed.
-- **Next:** owner pushes the F33 fix so CI reruns; wave 5 continues on `task/extras`. Merging PR #1 is the owner's call.
-- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
-- **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
-- **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
-  - `main`: the plan documents only (as now). Nothing is merged into it until the owner says so for that merge.
-  - `task/core`: branched from `main`; core steps 1–9 (the spec). Squashed into one commit when done.
-  - `task/extras`: branched from the squashed `task/core`; EXTRAS E1–E5, one commit each. If `task/core` changes later, rebase `task/extras` onto it (only while unpushed).
-  - A reviewer can then read the spec solution on `task/core` alone, and the extras as a diff on top of it.
-- **Next steps, in waves:**
-
-| Wave | Unit | Who | Writes | Done when |
-|---|---|---|---|---|
-| 0 ✅ | `git switch -c task/core` from `main` | main thread | — | `git branch --show-current` prints `task/core` |
-| 1 ✅ | Step 1 scaffold | main thread | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.ts` stub, `.gitignore` | `npm test` runs (0 tests OK) and `npm run build` is clean |
-| 2a ✅ | Step 2 battle logic + guard tests | agent, `general-purpose`, haiku-5-5, medium | `src/battle/*`, `tests/battle.test.ts`, `tests/guards.test.ts` | every test listed in step 2 exists and passes; the all-immune pair terminates |
-| 2b ✅ | Step 3 API module | agent, `general-purpose`, haiku-5-5, medium | `src/api/*`, `tests/pokeapi.test.ts` | `pickTwoIds`, mapping, `displayName`, `pickSprites`, timeout and `res.ok` paths tested with a mocked `fetch` |
-| 3 ✅ | Steps 4–8 Pixi app, views, effects, controller | main thread (integration, screenshots, HIG) | `src/view/*`, `src/app/*`, `src/main.ts` | browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and the step 9 screenshot set |
-| 4 ✅ | Step 9 README, squash | main thread | `README.md` | README read-through; one squashed commit for the core |
-| 5 | EXTRAS E1–E5 on `task/extras` (branched from the squashed `task/core`) | main thread (E3 needs the owner's ears) | per EXTRAS.md | per EXTRAS.md checks |
-
-Waves 2a and 2b run in parallel after wave 1; they share no files.
+- **Branches:** `main` holds the task as set; `task/core` is the branch merged into it (PR #1, then PR #3 for F45 to F48 below); `task/extras` adds the extras on top of `task/core`.
+- **Delivery premortem (2026-12-08):** 22 failure stories for `main`, each closed by a browser probe, a mutation run, CI on the identical tree or a cited read; the table is on `task/extras` ("Delivery premortem — `main`, 2026-12-08"). It found F45 and F46, both fixed here.
 
 ## Stack (checked 2026-12-06 with a throwaway prototype)
 
@@ -125,7 +99,7 @@ tests/
 
 Working decisions taken while building (2026-12-06; each keeps the plan's intent, reverse as noted):
 
-- `src/battle/types.ts` (the `Pokemon`/`Rng`/`TurnEvent` contract) was written in the main thread before waves 2a/2b, so the two agents shared one shape. Reverse: n/a.
+- `src/battle/types.ts` (the `Pokemon`/`Rng`/`TurnEvent` contract) was written before the battle logic and the API module were built in parallel, so both shared one shape. Reverse: n/a.
 - `antialias: true` instead of the plan's `false`: with `false` the rounded buttons and HP bars had jagged edges; sprites stay crisp through `nearest` either way (screenshots). Reverse: set `false` if pixel art ever looks soft.
 - Accessibility layer also gets `deactivateOnMouseMove: false`: Pixi's default removes the shadow buttons on any mouse move, which would hide them from screen readers again (read in `AccessibilitySystem.mjs`).
 - Disabled buttons set `aria-disabled="true"` on Pixi's shadow `<button>` instead of a "недостъпно" hint; screen readers then say "unavailable" in their own language and the name stays clean. Pixi sets name and title only when it creates the element, so `Button.ts` re-syncs them (and on pooled-element reuse). Reverse: put the hint back in `syncA11y`.
@@ -296,6 +270,8 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 
 ## Findings register
 
+Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in the register on `task/extras`. F45 and F46 came from the delivery premortem of `main` (2026-12-08), F47 and F48 from the review of PR #3.
+
 | id | date | finding | status |
 |---|---|---|---|
 | F1 | 2026-12-06 | DOM buttons vs "всичко се рисува с PixiJS" — owner decision | closed 2026-12-06: Pixi buttons |
@@ -307,7 +283,7 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F7 | 2026-12-06 | World-scaled text ≈ 7 px and buttons ≈ 21 px on a 390 px phone (H2) | closed 2026-12-06: portrait world (scale 0.87, text ×1.15 → HP ≈ 15 px), buttons 44 px in screen space |
 | F8 | 2026-12-06 | Canvas exposes nothing to screen readers until Tab (H3) | closed 2026-12-06: `ariaSnapshot` lists the buttons before any Tab |
 | F9 | 2026-12-06 | Canvas text ignores the browser text-size setting (H8) | accepted limitation; 200 % zoom screenshot: no clipping or overlap, but world text does not grow (the world is height-limited at 640 × 360 CSS px) |
-| F10 | 2026-12-06 | tvai (`/mnt/Storage/tonverk-ai`): the Hugging Face token gets 401 on `stabilityai/stable-audio-3-small-sfx`; generation works only with `HF_HUB_OFFLINE=1` from the cached models | open, owner: `uvx hf auth login` before any new model download; not recorded in tvai's own files (other project) |
+| F10 | 2026-12-06 | Sound generation (extra E3): the local audio tool's Hugging Face login had expired, so new model downloads failed; generation worked offline from the cached models | extras only; tracked on `task/extras` |
 | F11 | 2026-12-06 | Tall sprites (Rapidash) covered their own name and HP numbers | fixed 2026-12-06: `spriteBounds.ts` |
 | F12 | 2026-12-06 | Browser drew a second focus ring on Pixi's shadow `<button>` | fixed 2026-12-06: `Button.syncA11y` sets `outline: none` (canvas ring stays) |
 | F13 | 2026-12-06 | Pixi's `deactivateOnMouseMove` default removes the accessible buttons on any mouse move | fixed 2026-12-06: `deactivateOnMouseMove: false` |
@@ -330,4 +306,8 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F30 | 2026-12-07 | PR #1 review: empty `back_default` accepted as a sprite URL; inherited keys (`constructor`) matched in `SPECIAL_NAMES` and `TYPE_CHART` | fixed 2026-12-07: `''` → `null`; `Object.hasOwn`; tests |
 | F31 | 2026-12-07 | PR #1 review: handover said "nothing pushed" next to two pushes | fixed 2026-12-07 |
 | F32 | 2026-12-07 | Found during extra E1: when the right (upper) fighter won, the winner line at the top edge sat over its name and HP block: touching at 1280 × 720 ("Machamp печели!Machamp"), covering the HP bar at 200 % zoom (640 × 360). The core probes had only left winners at 200 % | fixed 2026-12-07: line at the edge on the loser's side (`winnerAnchor`); unit test with the worst-case winner box, browser check below |
-| F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); the real check is the next CI run, which needs a push |
+| F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); closed 2026-12-07: CI run 47793947332 on `51a8143` green, 5 of 5 |
+| F45 | 2026-12-08 | Delivery premortem of `main`: a sprite request that stalled (connection open, no bytes) left „Зареждане…“ up and „Нова битка“ locked with no message: `Assets.load` had no timeout, unlike the 8 s `AbortSignal.timeout` on each PokeAPI request | fixed 2026-12-08: `withTimeout` (`src/app/deadline.ts`) races the sprite load against an 8 s `AbortSignal.timeout`; the timed-out request leaves Pixi's loader cache, so „Опитай пак“ sends a fresh one. `tests/deadline.test.ts` (4 tests; 2 go red when the race is removed); browser probe `f45-stall.mjs`: sprite error after 8.2 s, the retry recovered. When the stalled request later completes, Pixi warns "[Cache] already has key" in the console (harmless) |
+| F46 | 2026-12-08 | Delivery premortem of `main`: `docs/PLAN.md` on `main` carried the session handover, which said `main` holds only the plan documents, the repo stays private and PR #1 is not merged; the register stopped at F33 with F33 still waiting for CI | fixed 2026-12-08: the handover is replaced by "Status (2026-12-08)" (the live handover stays on `task/extras`); F33 closed; pointer to F34–F44 |
+| F47 | 2026-12-08 | PR #3 review: a timed-out sprite request is not cancelled (Pixi's loader takes no abort signal), so each stall and retry leaves one request open until the browser gives up; over HTTP/1.1, with six connections per host, repeated stalls could fill the pool | accepted 2026-12-08: the sprite host (`raw.githubusercontent.com`) answers over HTTP/2, one multiplexed connection (`curl -w '%{http_version}'` prints 2); cancelling needs a custom texture loader (`fetch` with a signal, then a texture from the bitmap), too large a change before delivery. Reverse: write that loader |
+| F48 | 2026-12-08 | PR #3 review, six nits: the cache cleanup behind „Опитай пак“ after a sprite timeout had no test and deleted by the raw URL while Pixi keys by `path.toAbsolute`; the late-rejection test checked nothing; `EXTRAS.md` E3 dropped `TVAI_OUT` (takes would land in the tool's `out/`) and pointed to F10 for a login step that row no longer gives; this status note named "a second pull request" | fixed 2026-12-08: `34b510a` (`loadWithDeadline`, `pixiForgetter`, 4 new tests; each goes red when its part is broken) and the commit with this row (docs) |

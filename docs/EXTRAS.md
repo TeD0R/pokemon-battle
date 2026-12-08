@@ -33,8 +33,8 @@ Owner's pick, 2026-12-06: X1, X2, X3, X4 and X8 from the candidate list (the res
 
 ## E3 — Sound and music (X2, ~1.5–2 h with listening rounds)
 
-**Generation** (tvai, `/mnt/Storage/tonverk-ai`, checked 2026-12-06):
-- Command form: `HF_HUB_OFFLINE=1 TVAI_OUT=/home/teo/Projects/pokemon/.local/audio-gen python3 tvai.py sfx "<prompt>" -n 4 --seed <s>`; loops with `tvai.py loop "TrackType: Instrument. <prompt>" --bpm 150 --bars 8`. `HF_HUB_OFFLINE=1` is needed until the owner logs in again (PLAN.md F10). Run from `/mnt/Storage/tonverk-ai`; output never lands in tvai's own `out/`.
+**Generation** (tvai, a local text-to-audio tool, checked 2026-12-06):
+- Command form, run from the tool's folder (`<tvai-dir>`): `TVAI_OUT="<repo>/.local/audio-gen" HF_HUB_OFFLINE=1 python3 tvai.py sfx "<prompt>" -n 4 --seed <s>` for the effects, and the same prefix with `tvai.py loop "TrackType: Instrument. <prompt>" --bpm 150 --bars 8` for the music. `TVAI_OUT` sends the takes to this repo's gitignored `.local/audio-gen/` (without it they land in the tool's own `out/`); `HF_HUB_OFFLINE=1` uses the cached models. A new model download needs a fresh Hugging Face login first (`uvx hf auth login`).
 - Prompts describe the source, how it is struck and the room (tvai README, "Prompting"); they never name a game franchise. Music mood: upbeat, heroic, playful (tvai rule: no sad music).
 - Nobody here can listen: measure each take (length, 10–50 ms RMS envelope, spectral centroid), shortlist two per sound, and ask the owner to audition. The owner picks.
 
