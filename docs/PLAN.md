@@ -1,0 +1,333 @@
+# Plan — Pokémon Battle (PixiJS v8 + GSAP)
+
+Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). Optional extras: [EXTRAS.md](EXTRAS.md).
+
+## Handover (2026-12-06)
+
+This section is the project's handover (working decision 2026-12-06: no separate HANDOVER file, so the repo stays lean for reviewers; reverse by moving it to `HANDOVER.md` or `docs/` before submission).
+
+- **Done:** plan, premortem, deep review, HIG review (one squashed commit on `main`, "Add implementation plan for the Pokémon Battle task"). Throwaway prototype and probes were in the session scratchpad (gone on reboot); their results are recorded in the tables below.
+- **Done (2026-12-06, second session):** waves 0–4 on `task/core` — the core app, steps 1–9, squashed into one commit "Implement the Pokémon Battle core (steps 1–9)". Waves 2a/2b ran as haiku/medium agents and were checked by re-running their tests and reading every source file. Browser probes and the screenshot set live in `.local/probe/` (gitignored; `npm i` there, dev server on port 5179); results are in "Build results — 2026-12-06" below. Not run: a premortem of the code (owner rule 2026-11-12: only when asked).
+- **Done (2026-12-06, owner request "tidy up, add docker compose + makefile, easy onboarding on Windows, macOS and Linux"):** `task/core` `dc784c7` pushed by the owner's request; on top of it one commit: plan docs moved to `docs/`, dead code removed, `Dockerfile` + `compose.yaml` + `Makefile` + `.nvmrc` + `.gitattributes` + `.editorconfig` + `.github/workflows/ci.yml`, README "Run" section for the three platforms. Checks: "Onboarding checks — 2026-12-06" below. That commit is not pushed.
+- **Done:** onboarding commit `12045cf` pushed; PR #1 (`task/core` → `main`) opened only to run CI, all 5 jobs green. Not merged.
+- **Done (2026-12-07, owner request "fix findings in #1"):** the three review comments on PR #1 (F19–F31 below) fixed in one local commit on `task/core`, not pushed. Checks: "PR #1 review fixes — 2026-12-07" below. CI has not run on it yet (needs a push).
+- **Done (2026-12-07, owner "go"):** F32 (winner line over the winning upper fighter's name and HP bar) fixed in one local commit on `task/core`, not pushed. Checks: "F32 fix — 2026-12-07" below.
+- **Done (2026-12-07):** `task/core` pushed on the owner's request (`6b8df59..332ddf5`); CI run 47785090579: 4 of 5 jobs green, docker failed on a connection reset (F33). Fix in one local commit, not pushed.
+- **Next:** owner pushes the F33 fix so CI reruns; wave 5 continues on `task/extras`. Merging PR #1 is the owner's call.
+- **Owner decisions so far:** Pixi-drawn buttons; extras X1, X2, X3, X4, X8; repo stays private until the owner says otherwise; pushes only on the owner's request (so far `dc784c7` and `12045cf`).
+- **Only the owner can:** push; make the repo public; enable GitHub Pages; log in to Hugging Face again for tvai (F10); audition sounds; approve any merge.
+- **Branches (owner decision, 2026-12-06): the main task and the optional extras live on separate branches.**
+  - `main`: the plan documents only (as now). Nothing is merged into it until the owner says so for that merge.
+  - `task/core`: branched from `main`; core steps 1–9 (the spec). Squashed into one commit when done.
+  - `task/extras`: branched from the squashed `task/core`; EXTRAS E1–E5, one commit each. If `task/core` changes later, rebase `task/extras` onto it (only while unpushed).
+  - A reviewer can then read the spec solution on `task/core` alone, and the extras as a diff on top of it.
+- **Next steps, in waves:**
+
+| Wave | Unit | Who | Writes | Done when |
+|---|---|---|---|---|
+| 0 ✅ | `git switch -c task/core` from `main` | main thread | — | `git branch --show-current` prints `task/core` |
+| 1 ✅ | Step 1 scaffold | main thread | `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.ts` stub, `.gitignore` | `npm test` runs (0 tests OK) and `npm run build` is clean |
+| 2a ✅ | Step 2 battle logic + guard tests | agent, `general-purpose`, haiku-5-5, medium | `src/battle/*`, `tests/battle.test.ts`, `tests/guards.test.ts` | every test listed in step 2 exists and passes; the all-immune pair terminates |
+| 2b ✅ | Step 3 API module | agent, `general-purpose`, haiku-5-5, medium | `src/api/*`, `tests/pokeapi.test.ts` | `pickTwoIds`, mapping, `displayName`, `pickSprites`, timeout and `res.ok` paths tested with a mocked `fetch` |
+| 3 ✅ | Steps 4–8 Pixi app, views, effects, controller | main thread (integration, screenshots, HIG) | `src/view/*`, `src/app/*`, `src/main.ts` | browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and the step 9 screenshot set |
+| 4 ✅ | Step 9 README, squash | main thread | `README.md` | README read-through; one squashed commit for the core |
+| 5 | EXTRAS E1–E5 on `task/extras` (branched from the squashed `task/core`) | main thread (E3 needs the owner's ears) | per EXTRAS.md | per EXTRAS.md checks |
+
+Waves 2a and 2b run in parallel after wave 1; they share no files.
+
+## Stack (checked 2026-12-06 with a throwaway prototype)
+
+Vite 8.4.1 + TypeScript 7.0.2 + pixi.js 8.23.0 + gsap 3.15.1, Vitest 5.1.2. Locally Node 26.12 / npm 12.2.
+`npm test` and `tsc --noEmit && vite build` both ran clean with this exact set.
+Engines: Vite needs Node `^20.19 || >=22.12`, Vitest `^22.12 || ^24 || >=26` → `package.json` gets `"engines": { "node": ">=22.12" }` and the README says so.
+
+PokeAPI: `/pokemon/{id}` responds (≈424 KB JSON each, ~60 ms here). Sprites on raw.githubusercontent.com send `access-control-allow-origin: *`. All 151 ids have both `front_default` and `back_default`.
+
+## Requirement → plan → check
+
+| Req | What the spec asks | Where | How it is verified |
+|---|---|---|---|
+| 1 | two distinct ids 1–151, `Promise.all`, loading indicator | `api/pokeapi.ts`, controller, `StatusLayer` | unit test `pickTwoIds` (distinct, range, many seeds); screenshot of loader |
+| 2 | network error → message + "Опитай пак", no freeze | controller `catch`, `AbortSignal.timeout(8000)`, `res.ok` | DevTools offline + `?fail=1` dev flag; screenshot of error; retry recovers |
+| 3 | `Assets.load`; left `back_default` (else mirrored `front_default`), right `front_default`; nearest | `PokemonView`, `pickSprites` | unit test `pickSprites`; `?forceMirror` screenshot; prototype screenshot shows crisp pixels |
+| 4 | name + HP bar (Graphics) above each; smooth GSAP shrink; green → yellow → red | `HpBar` | screenshots at > 50 %, 20–50 %, < 20 % |
+| 5 | enter from side; attack timeline; hit blink + damage number; crit stronger; faint + "X печели!" | `effects.ts` | screenshots mid-attack, crit, winner |
+| 6 | each turn awaited with async/await; no nested callbacks; no `setTimeout` for sequencing | `BattleScene.play` loop | guard test: no `setTimeout`/`setInterval` in `src/` |
+| 7 | "Нова битка" locked during battle; new battle destroys objects and kills tweens | controller, `BattleScene.destroy` | browser probe: after 3 battles, stage child count and `gsap.globalTimeline.getChildren()` back to baseline |
+| 8 | battle logic separate, testable without Pixi | `src/battle/*` | Vitest in Node env + guard test: no `pixi.js`/`gsap` import under `src/battle` |
+| Bonus | ×2 (`globalTimeline.timeScale`), "Пропусни", type effectiveness, cache, tests, TS, phone resize | see steps 3, 4, 8 | timing probe for ×2; unit tests for type math; 390 px screenshot |
+| Deliverable | git repo, README (`npm i`, `npm run dev`, 3–5 sentences on structure), no game engine | README | read-through |
+
+## Structure
+
+```
+src/
+  battle/            # pure logic, no pixi/gsap imports (guard test)
+    types.ts         # Pokemon, Fighter, TurnEvent, BattleResult
+    rng.ts           # Rng = () => number; seeded rng for tests
+    rules.ts         # battleHp, firstAttacker, calcDamage, rollCrit, typeMultiplier
+    typeChart.ts     # 18-type attack chart (from PokeAPI /type, checked in as data)
+    engine.ts        # simulateBattle(a, b, rng) → { first, turns: TurnEvent[], winner }
+  api/
+    pokeapi.ts       # pickTwoIds, fetchPokemon (timeout, res.ok, mapping), pickSprites, Map cache
+  view/
+    play.ts          # play(tl): Promise resolving on onComplete OR onInterrupt
+    Button.ts        # Pixi button: Graphics + Text, hover/pressed/focus/disabled, accessible
+    HpBar.ts         # Graphics; tweened displayHp; colour thresholds; radius clamped to width/2
+    PokemonView.ts   # Container: sprite (anchor 0.5) + name + HpBar
+    effects.ts       # enter / attack / hit / crit / faint → Promise via play()
+    BattleScene.ts   # owns objects + tweens; play(result); skip(); destroy()
+    StatusLayer.ts   # idle hint, loader, error text + retry, "X печели!"
+  app/
+    controller.ts    # idle → loading → fighting → done | error; generation token
+  main.ts            # Application.init, world container, resize, wiring
+tests/
+  battle.test.ts, pokeapi.test.ts, guards.test.ts
+```
+
+## Steps (one local commit per green step)
+
+1. **Scaffold** — Vite vanilla-ts, the pinned versions above, `engines`, `.gitignore`.
+2. **Battle logic (req. 8, tests first)** — pure functions with injected `rng`:
+   - `hp × 3`; higher speed first, tie → `rng`.
+   - `base = atk − floor(def / 2) + floor(rng() * 10)` (0..9 inclusive).
+   - With the type bonus: `dmg = max(1, floor(base × mult))`; without it `mult = 1`, which is exactly the spec formula. **The multiplier goes before `max(1, …)`** (see finding F4).
+   - Crit: `rng() < 0.1` → `dmg × 2`, after the floor, so a crit is ≥ 2.
+   - HP clamps at 0. `simulateBattle` precomputes all `TurnEvent { attacker, defender, damage, crit, mult, hpAfter }` and has a hard turn cap as an invariant (throws if hit; a test proves it is unreachable under the rules).
+   - Tests: min-1 floor, 0..9 range, tie-break both ways, crit doubling, alternation, HP exactly 0, seeded determinism, termination including an all-immune pair, attacker's best type vs defender's dual type.
+   - Guard tests: no `pixi.js`/`gsap` import under `src/battle`; no `setTimeout`/`setInterval` anywhere in `src/`.
+3. **API (req. 1–2)** — `pickTwoIds(rng)` (distinct, 1..151); `Promise.all` of two `fetchPokemon` with `AbortSignal.timeout(8000)` and `res.ok`; mapping to `{ id, name, displayName, hp, attack, defense, speed, front, back, types }`; `Map` cache. `displayName` formats API names (`nidoran-f` → `Nidoran♀`, `mr-mime` → `Mr. Mime`, `farfetchd` → `Farfetch’d`). `pickSprites(p)` → `{ left: back ?? front, mirrored }`, unit-tested because real data never lacks `back_default`. Dev flags: `?forceMirror`, `?fail=1`.
+4. **Pixi app** — `TextureStyle.defaultOptions.scaleMode = 'nearest'` before any load (prototype: `tex.source.scaleMode === 'nearest'`); `app.init({ resizeTo: window, roundPixels: true, antialias: false, resolution: devicePixelRatio, autoDensity: true })`. Font: `system-ui` stack (Cyrillic renders, no web-font load race).
+   - **World:** fighters, bars and effects live in a `world` container with a virtual size scaled and centred on resize; tweens use virtual coordinates only. Two layouts: landscape 800 × 450 and portrait 450 × 800, picked when idle or at battle start (not mid-battle; a mid-battle rotation only rescales). Portrait keeps world text ≥ 12 px on a 390 px phone (HIG H2).
+   - **Controls bar** in screen space (not world-scaled): buttons ≥ 44 px tall, wraps to two rows when narrow, padded by the safe-area insets.
+   - **Theme:** colour tokens with light and dark variants following `prefers-color-scheme` (listens for changes); prominent button fill `#0060df` (white text 5.6 : 1). A unit test checks every token pair: text ≥ 4.5 : 1, HP fill vs track ≥ 3 : 1, in both themes (HIG H1).
+   - **Accessibility:** `AccessibilitySystem.defaultOptions.enabledByDefault = true` so the buttons exist for screen readers before any Tab (HIG H3); `<html lang="bg">`; a visually hidden `<h1>` and an `aria-live="polite"` status line that announces loading, errors, each turn ("Pikachu нанася 23 щета, критичен удар"), and the winner.
+5. **Views (req. 3–4)** — sprites via `Assets.load` in parallel (default strategy `throw` rejects; a failed URL is dropped from the cache, so retry re-fetches). Left: `back`, or `front` with `scale.x = -1` and `anchor 0.5` (prototype screenshot confirms the flip). HP bar redrawn from tweened `displayHp`; green > 50 % > yellow > 20 % > red; rounded-rect radius clamped to `min(r, w / 2)` so a sliver of HP still draws; numeric `HP x / y` beside it.
+6. **Effects (req. 5–6)** — each returns a timeline awaited through `play()`: enter from off-screen sides; attack jump-and-return timeline; hit blink + floating damage number (Text destroyed in its own onComplete); crit: bigger coloured number plus the word "Критичен удар!" (not colour alone) + shake of `world` (back to 0 after) — under `prefers-reduced-motion` a flash replaces the shake; faint drops + fades, then winner text. Pauses are timeline offsets or `gsap.delayedCall` — no `setTimeout`.
+   - **Buttons (`Button.ts`):** hover, pressed, visible focus ring (drawn on the mapped `mouseover`/`mouseout` from the accessibility layer) and disabled (dimmed, not hidden; taps ignored; hint says "недостъпно"). One prominent button ("Нова битка", filled); "Скорост ×1/×2" and "Пропусни" are secondary (tinted). "Нова битка" reads "Зареждане…" while loading. The speed toggle shows its state in its text, not by colour.
+   - **Error copy** says what happened and how to fix it: "Няма връзка с PokeAPI. Проверете връзката и опитайте пак." + "Опитай пак".
+7. **Controller (req. 1, 2, 6, 7)** — idle state shows a hint; nothing loads until "Нова битка". `newBattle()`: disable buttons → `gen++` → `scene?.destroy()` (kill tracked tweens/loops first, then `container.destroy({ children: true })`; textures stay cached) → loader → `try` fetch + `Assets.load` + simulate → `await enter`, `for (turn) { await playTurn(turn); if (gen !== myGen) return; }` → faint → winner; `catch` → error + "Опитай пак" (retries **the same pair**; the cached one is not refetched); `finally` unlock if `gen === myGen`.
+8. **Bonus** —
+   - ×2: `gsap.globalTimeline.timeScale(2)` set **only from the button handler**, never in the same tick as creating a tween or delayedCall (see F2).
+   - "Пропусни": skip flag + `progress(1)` on the running timeline (not `kill`, not a huge timeScale), then HP bars jump to final values and a short faint plays.
+   - Type effectiveness: attacker's best type vs defender's types (dual types multiply), using the checked-in chart. Shown as "Super effective!" / "Not very effective…" text.
+   - Spine skipped (extra runtime + assets, not worth it in 3–4 h).
+9. **README** — `npm i` / `npm run dev` / `npm test`, Node ≥ 22.12, 3–5 sentences on structure, Decisions. Run the browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and screenshots: 1280 × 720 and 390 × 844, light and dark, states idle / loading / mid-battle / crit / HP < 5 % / winner / error, plus browser zoom 200 %. Run `apple-hig` again. Squash.
+
+## Decisions (working, 2026-12-06)
+
+- **Buttons are Pixi-drawn** (owner decision, 2026-12-06), with Pixi's accessibility layer. Prototype: `accessible = true` gives a real `<button>` shadow element that takes Tab focus and fires `pointertap` on Enter and Space (2 of 2). Reason: literal fit with "всичко се рисува с PixiJS" and shows Pixi interaction work.
+- Type multiplier: attacker's best type, applied before `max(1, …)`; with the bonus off the spec formula is unchanged.
+- "Опитай пак" retries the same pair; "Нова битка" picks a new pair.
+- Textures are never destroyed on cleanup (Assets cache reuse); only display objects are.
+- Browser probes (Playwright + local Chrome) live in a gitignored `.local/` folder, not in the deliverable; the deliverable's tests are Vitest only.
+- Code, README and plan are in English; UI strings stay Bulgarian as the spec names them.
+
+Working decisions taken while building (2026-12-06; each keeps the plan's intent, reverse as noted):
+
+- `src/battle/types.ts` (the `Pokemon`/`Rng`/`TurnEvent` contract) was written in the main thread before waves 2a/2b, so the two agents shared one shape. Reverse: n/a.
+- `antialias: true` instead of the plan's `false`: with `false` the rounded buttons and HP bars had jagged edges; sprites stay crisp through `nearest` either way (screenshots). Reverse: set `false` if pixel art ever looks soft.
+- Accessibility layer also gets `deactivateOnMouseMove: false`: Pixi's default removes the shadow buttons on any mouse move, which would hide them from screen readers again (read in `AccessibilitySystem.mjs`).
+- Disabled buttons set `aria-disabled="true"` on Pixi's shadow `<button>` instead of a "недостъпно" hint; screen readers then say "unavailable" in their own language and the name stays clean. Pixi sets name and title only when it creates the element, so `Button.ts` re-syncs them (and on pooled-element reuse). Reverse: put the hint back in `syncA11y`.
+- Type-effect words are Bulgarian ("Много ефективно!", "Не е много ефективно…", "Почти без ефект…") instead of the plan's English, to keep one UI language.
+- **Immune hits keep the floor of 1 and are called "Почти без ефект…"** (working decision 2026-12-07, F19). The task's formula is `max(1, …)`, and that floor is what makes every battle end: with 0 damage, two mutually immune fighters (e.g. Normal vs Ghost) never finish (D2). "Без ефект…" next to a "1" was untrue, so the copy changed, not the rule; the aria-live text says the same ("почти без ефект"). Reverse: let `mult = 0` deal 0, add an explicit stalemate rule to `simulateBattle` (draw or tiebreak by remaining HP), and change `tests/battle.test.ts` "mult 0 (immune) → still 1".
+- Button order: "Скорост ×1", "Пропусни", "Нова битка" (primary action trailing, HIG); on a phone the primary wraps to its own row at the bottom.
+- "Опитай пак" lives in the screen-space status panel (prominent); in the error state two prominent buttons show, which HIG allows (one or two).
+- The winner line has no panel behind it (a panel hid the winner's name on short screens); loader, idle hint and error stay centred on a panel. It sits centred at the battlefield edge on the loser's side: top when the lower fighter wins, bottom when the upper one wins (2026-12-07, F32; a fixed top edge covered the upper winner's name and HP bar). Reverse: `winnerAnchor` in `layout.ts`.
+- Name and HP block are placed above each sprite's first opaque pixel row (`spriteBounds.ts`), not above the 96 × 96 box: sprites have very different transparent padding.
+- Portrait world: sprite scale 3.2 and world text ×1.15, so HP numbers render at ≈ 15 px on a 390 px phone.
+- The damage number starts at the defender's head (first opaque row), not mid-body, so it reads as „над него“ for tall sprites too; the crit and type words sit below it (2026-12-06, requirement check).
+- Planning docs (`PLAN.md`, `EXTRAS.md`, the task file) moved to `docs/` (2026-12-06, owner asked to tidy up; this section planned it "before submission"). The README links them. Reverse: `git mv docs/*.md .`.
+- Dead code removed (2026-12-06): `src/battle/index.ts` (barrel nobody imported), the default `pokeApi` instance (main builds its own), `Button.setKind` (never called).
+- Docker (2026-12-06): `node:24-slim` (Debian, glibc) rather than Alpine, so the native packages match the lockfile's `-gnu` builds; the dev container keeps `node_modules` in an anonymous volume and reinstalls when the `package-lock.json` hash differs (stale-volume case); `VITE_POLL_WATCH=1` makes Vite poll, because file events from Windows (NTFS) or macOS hosts do not always reach a container; host ports overridable with `DEV_PORT` / `WEB_PORT`; production image is the static build on `nginx:stable-alpine`. Reverse: drop polling if it costs too much CPU on a host where events work.
+- Makefile (2026-12-06): every target is one npm or `docker compose` command, so make stays optional; on Windows it switches to `cmd.exe` (resolves `npm.cmd`); help text avoids quotes and parentheses so it prints the same in `sh` and `cmd`; `make clean` removes only `dist/` (F17).
+- CI (2026-12-06) runs on pull requests and on demand only, not on every push: macOS and Windows runners use more of a private repo's Actions minutes. Reverse: add `push:` to the triggers.
+- `.nvmrc` = 24 (current LTS; the engines floor stays 22.12), `.gitattributes` forces LF so Windows checkouts keep the Makefile, Dockerfile and shell lines working.
+- Dev flags: `?fail=N` fails the first N requests (so "Опитай пак" can be seen recovering), `?seed=N` added for repeatable battles; all flags only under `import.meta.env.DEV`.
+
+## Extras
+
+Optional extras chosen by the owner (2026-12-06) live in [EXTRAS.md](EXTRAS.md). They start only after steps 1–9 are done.
+
+## Premortem — 2026-12-06
+
+**The changes:** this plan (no code yet). **Premise:** the app was built from this plan and submitted; a month later the reviewer rejected it or a user hit a bug because of a plan choice.
+
+| # | Failure story | Check that would catch it | Result |
+|---|---|---|---|
+| 1 | A user pressed "Нова битка"/"Пропусни" mid-attack; the awaited timeline was killed, its promise never resolved, the controller hung and the button stayed locked forever. | Node + gsap 3.15.1: `await tl` after `tl.kill()` and after `killTweensOf` | **Found, fixed** (in plan): both TIMEOUT with plain `await tl`; with `play()` (onComplete + onInterrupt) kill → `interrupt`, killTweensOf → `complete`. Skip uses `progress(1)` (ran: resolves). |
+| 2 | After a new battle started, the old loop resumed after its effect resolved and animated destroyed objects. | Same probe: killTweensOf lets the parent timeline *complete*, so code after `await` keeps running | **Found, fixed** (in plan): generation token checked after every await (step 7). |
+| 3 | The mirrored `front_default` fallback was never seen working; it rendered off-position. | Fetched all 151 ids: back missing count | **Found, fixed** (in plan): 0 of 151 lack `back_default` → unit test `pickSprites` + `?forceMirror`, anchor 0.5. |
+| 4 | Starting a second battle with the same Pokémon showed a blank sprite because cleanup destroyed the cached texture. | Pixi 8.23 `destroyTypes.d.ts` | Read only, holds: `texture`/`textureSource` `@default false`. |
+| 5 | A sprite 404 left the loader spinning; or retry reused the cached rejected promise. | Pixi 8.23 `Loader.mjs` | Read only, holds: default strategy `throw`; on error `promiseCache[url]` is deleted. |
+| 6 | Reviewer sat through a multi-minute battle. | Python simulation of the spec formula, all 11 325 pairs × 5 | Ran, holds: median 5.2 turns, p95 11.8, max ≈194, 0.2 % > 40 turns; "Пропусни" covers the tail. |
+| 7 | Rotating the phone mid-battle snapped fighters while tweens pulled them back. | Plan review | **Found, fixed** (in plan): fixed virtual `world` container. |
+| 8 | Floating damage numbers piled up as undestroyed Text objects. | Plan review | **Found, fixed** (in plan): Text destroyed in its own onComplete. |
+| 9 | Reviewer marked the task down: "всичко се рисува с PixiJS" but buttons are HTML. | — | Not checked: owner decision (F1). |
+| 10 | ×2 speed did not affect pauses between turns. | Node probe of `delayedCall` under `timeScale(2)` | Not checked in Node (0 ms, not representative). **Correction (deep review):** checked in Chrome, see D1. |
+| 11 | Vite 8 / Vitest 5 failed on Node 26. | Prototype `npm test` + build | **Correction (deep review):** ran, holds — see D5. |
+| 12 | Work was lost when the session ended. | `git log`, `git remote -v` | Found, fixed: repo initialised, plan committed, private GitHub repo created. |
+
+**Second look:** row 1 originally read "wrapper fixes the hang"; **Correction:** the killTweensOf case resolves as `complete`, so the wrapper alone does not stop the stale loop — that became row 2.
+
+## Deep review — 2026-12-06
+
+**Scope:** the task file line by line against this plan, plus a throwaway prototype (Vite 8.4.1, TS 7.0.2, pixi.js 8.23.0, gsap 3.15.1, Vitest 5.1.2) run in headless Chrome, and live PokeAPI data (151 Pokémon, 18 types).
+
+| # | Failure story | Check | Result |
+|---|---|---|---|
+| D1 | A user toggled ×2 and the next pause was skipped, or after toggling back the battle stalled for seconds. | Chrome timing probe of `gsap.delayedCall(1)` and `gsap.to(…, 1)` around `globalTimeline.timeScale` changes | **Found, fixed** (in plan, step 8): a delayedCall created in the same tick as switching to ×2 fired after 17 ms (expected 500); after switching back to ×1 it took 6533 ms and 4783 ms (expected 1000); a tween created right after switching back took 1517 ms. After one frame, or when the switch happens mid-flight, timing is right (500 / 1000 / 1250 ms). The stall grows with time since page load. Rule: change timeScale only from the button handler. Still to confirm in the real app (F2). |
+| D2 | Type-effectiveness bonus produced endless battles (normal attacker vs ghost). | Simulation with the real PokeAPI type chart, all 11 325 pairs | **Found, fixed** (in plan, step 2): multiplier applied after `max(1, …)` with the attacker's primary type → 78 never-ending pairs (e.g. Pidgey vs Gastly). Multiplier before `max(1, …)` → 0. Best-type → 0. Engine also gets a turn-cap invariant. |
+| D3 | Pixel art was blurry. | Prototype: `tex.source.scaleMode`, screenshot at ×4 | Ran, holds: `nearest`; screenshot shows hard pixel edges (`~/.cache/screenshots/pokemon/proto-nearest-hp-button.png`). |
+| D4 | Pixi-drawn buttons were unusable from the keyboard. | Prototype: Tab, Enter, Space in Chrome | Ran, holds: Tab focuses a shadow `<button>` labelled "Нова битка"; Enter and Space fired `pointertap` 2 of 2. Gaps: the shadow element has no disabled state and no visible focus ring — handled in `Button.ts` (guard + own focus ring on the mapped `mouseover`). |
+| D5 | Reviewer's `npm i && npm run dev` failed. | Prototype `npm test` (2/2), `tsc --noEmit && vite build` | Ran, holds on Node 26. Older Node fails Vitest's engine range → `engines` + README note. |
+| D6 | The HP bar drew a glitch at a few HP. | Pixi `roundRect` with width < 2 × radius | Read only: plan clamps the radius; screenshot at < 5 % HP at step 9. |
+| D7 | The bonus type chart missed a type and crashed on lookup. | Types present in ids 1–151 | Ran, holds: 17 types occur (no `dark`); chart covers all 18 with default 1. |
+| D8 | Reviewer could not tell the battle logic is Pixi-free. | — | Plan adds a guard test (step 2). |
+| D9 | Reviewer found `setTimeout` in sequencing. | — | Plan adds a guard test (step 2). |
+| D10 | Names showed as `nidoran-f`, `mr-mime`. | Live API names | **Found, fixed** (in plan, step 3): `displayName` formatter. |
+
+**Second look:** D1 measured `delayedCall` and plain tweens only; the real loop awaits timelines created after a click, which the probe suggests is safe, but that is inferred, not run — kept open as F2. D3's screenshot used a fixed ×4 scale; the scaled `world` container will use non-integer scales on some screens, which can make pixel widths uneven — accepted, checked by screenshot at step 9.
+
+## HIG review — 2026-12-06
+
+**Scope:** the throwaway prototype (Pixi "Нова битка" button, HP bar, dark stage) and the UI this plan describes. Prototype checked in headless Chrome at 900 × 540 and 390 × 844; screenshots in `~/.cache/screenshots/pokemon/` (`proto-nearest-hp-button.png`, `proto-phone-390.png`).
+
+| # | Check | Result |
+|---|---|---|
+| H1 | Contrast (computed, WCAG formula) | **Found, fixed** (in plan, step 4): white on `#0a84ff` = 3.65 : 1 and on `#007aff` = 4.02 : 1, both under 4.5 → `#0060df` (5.62). Dark HP fills vs `#3a3a3c` track: green 5.11, yellow 7.51, red 3.2 — pass 3 : 1. Light theme with system colours on `#d1d1d6`: green 1.46, yellow 1.01, red 2.33 — fail → darker light-theme fills, lighter track, contrast unit test. |
+| H2 | Text size on a phone | **Found, fixed** (in plan, step 4): 800 × 450 fitted into 390 px wide is scale 0.49, so 14 px world text renders ≈ 7 px (< 12 px floor) and a 44 px world button ≈ 21 px. Portrait layout + screen-space controls bar. Prototype phone screenshot also shows the unscaled scene clipped — expected, it had no world container. |
+| H3 | Accessibility tree (`ariaSnapshot`) | **Found, fixed** (in plan, step 4): before any Tab the tree is empty (the canvas exposes nothing); after Tab it is `button "Нова битка"`. → `enabledByDefault`, `lang`, hidden `h1`, live status line. |
+| H4 | Hit target | Ran, holds: prototype button 160 × 44 px. |
+| H5 | States not by colour alone | Plan: HP shows numbers beside the coloured bar; crit and type effect are words; speed toggle text shows ×1/×2. |
+| H6 | Keyboard and focus | Ran: Tab + Enter/Space work (D4). Visible focus ring is missing in the prototype → planned in `Button.ts`. |
+| H7 | Reduced motion | Plan: shake replaced by a flash under `prefers-reduced-motion`. |
+| H8 | 200 % text | Accepted limitation: canvas text does not follow the browser's text-size setting; browser zoom scales the whole scene. Screenshot at 200 % zoom at step 9 checks for clipping. |
+| H9 | Light / dark | **Found, fixed** (in plan, step 4): prototype hard-codes a dark stage → tokens for both, follow `prefers-color-scheme`. |
+
+## Build results — 2026-12-06
+
+Browser: headless Chrome via `playwright-core` 1.65.2, dev server, scripts in `.local/probe/` (`states.mjs`, `probes.mjs`, `extras.mjs`). Screenshots in `~/.cache/screenshots/pokemon/`.
+
+| Check | Result |
+|---|---|
+| Unit tests | 88 of 88 pass (battle 33, guards 3, API 23, theme 24, layout 5) |
+| `npm run build` | clean (tsc 0 errors, Vite build OK) |
+| Screenshot set | 1280 × 720 and 390 × 844, light and dark: idle, loading, mid-battle, crit, HP sliver (3 %), winner, error (`*-idle.png` … `*-error.png`); 200 % zoom (`zoom200-640x360-*.png`); reduced-motion crit, `?forceMirror`, live switch to dark, rotation mid-battle |
+| Cleanup (req. 7) | idle baseline 23 stage nodes, 0 GSAP children; after each of 3 battles: 41 nodes, 1 scene, 0 GSAP children, 0 leftover effect objects (constant, no growth) |
+| "Пропусни" | done 1.04 s after the press in 3 of 3 battles; HP bars equal the simulated final HP in 3 of 3 |
+| ×2 (F2) | ×1 turn 1633 ms (timeline 1.63 s); ×2 turn 817 ms in 2 battles; 23 toggles at random moments mid-battle: turn gaps 1067–1634 ms, no stall, no skipped pause |
+| Accessibility tree | before any Tab: `heading "Pokémon Battle"`, status paragraph, `button "Скорост ×1"`, `button "Пропусни" [disabled]`, `button "Нова битка"`; error state adds `button "Опитай пак"` |
+| Keyboard | focus "Нова битка" + Enter starts a battle; focus stays on the button (label "Зареждане…"); one visible focus ring (screenshot `1280x720-light-focus.png`) |
+| Retry | `?fail=1`: error shown; "Опитай пак" sent 1 new API request (the failed one), the cached one was not refetched; battle started |
+| Reduced motion | crit: scene root offset stayed 0 px (flash, no shake) |
+| Mirror fallback | `?forceMirror`: left sprite `scale.x = -2.75`, faces right |
+| Rotation | mid-battle: layout stays landscape (rescale only); next battle picks portrait |
+| Console | 0 errors except the expected logged `PokeApiError` under `?fail` and Chrome's GL "ReadPixels" warnings caused by screenshots |
+
+## Requirement check — 2026-12-06 (before push)
+
+Owner asked to verify every requirement of the task file before pushing. Browser checks: `.local/probe/requirements.mjs`, 21 of 21 pass (headless Chrome, dev server). Plus a fresh `git clone` of `task/core`: `npm i` (0 vulnerabilities), `npm test` 88 of 88, `npm run build` clean.
+
+| Task item | Check | Result |
+|---|---|---|
+| Nothing loads before „Нова битка“ | API requests before the click | 0 |
+| 1 Two distinct ids 1–151 | unit tests (1 000 seeded runs) + browser ids | pass (e.g. 78, 81) |
+| 1 Parallel requests (`Promise.all`) | browser: second request started before the first finished (responses held 600 ms) | pass; `Promise.all` in `fetchPair` |
+| 1 Loader while loading | state `loading`, spinner + "Зареждане…" visible | pass |
+| 2 Network error → message + „Опитай пак“, no freeze | offline, never-answering API (timeout after 8.0 s), HTTP 503, sprite host down: each shows its message and the retry button; the speed toggle still worked while loading; „Опитай пак“ recovered in 4 of 4 | pass |
+| 3 `Assets.load`, left `back_default`, right `front_default`, nearest | sprite textures equal `Assets.get(url)`; left scale.x > 0 (back sprite), `source.scaleMode` = `nearest` for both; mirror fallback via `?forceMirror` (scale.x −2.75) | pass |
+| 4 Name + HP bar (Graphics) above each | name text present, info block ends above the sprite's first opaque row, bar is `Graphics` | pass |
+| 4 Smooth GSAP shrink, green → yellow → red | 30 distinct HP values during one hit; colour bands unit-tested; red and green in screenshots | pass |
+| 5 Enter from the sides | at battle start left x = −120 (home 215), right x = 960 (home 585) | pass |
+| 5 Attack: jump to the opponent and back (timeline) | attacker moved 151 px, ended at 0,0 | pass |
+| 5 Hit: blink + damage number above | defender alpha down to 0.19; number at the defender's head (within 60 px of its top) | pass (number moved to the head this round) |
+| 5 Crit: something stronger | "Критичен удар!" word, number ≥ 40 px, scene shake 11.9 px, back to 0,0 (flash under reduced motion) | pass |
+| 5 Faint + „X печели!“ | loser alpha 0, dropped 70 px; panel and live region read "Rapidash печели!" | pass |
+| 6 async/await, no nested callbacks, no `setTimeout` | guard test; `grep` finds no ticker/rAF/timers/CSS animation in `src/` | pass |
+| 7 „Нова битка“ locked during battle | real mouse click mid-battle: generation and state unchanged, `aria-disabled="true"` | pass |
+| 7 New battle destroys objects, kills tweens | old scene root and sprites `destroyed`, 0 tweens on old targets, old root gone from the world | pass |
+| 8 Logic testable without Pixi | Vitest in Node; guard test: no pixi/gsap under `src/battle` | pass |
+| Bonus ×2, „Пропусни“ | see "Build results" | pass |
+| Bonus cache | refetching a loaded id sends 0 requests | pass |
+| Deliverable | README: `npm i`, `npm run dev`, 5-sentence structure; dependencies only `pixi.js` and `gsap` (dev: Vite, TypeScript, Vitest, @types/node) | pass |
+
+## Onboarding checks — 2026-12-06
+
+| Check | Result |
+|---|---|
+| `make help`, `make check`, `make build` + `make clean`; `make -n` for the Docker targets | ran on Linux: help prints, check = 88 tests, clean removed `dist/`; dry-run shows the expected `docker compose` commands |
+| `docker compose up --build dev` (`DEV_PORT=5180`, owner's own server held 5173) | page 200, pre-bundled `pixi.js` 200; browser battle started; editing a host file reloaded the page in 171 ms (`page reload src/view/fonts.ts`) |
+| Stale `node_modules` volume (hash overwritten, container restarted) | `npm install` ran ("up to date"), hash restored, dev server started |
+| `docker compose run --rm dev npm test` / `npm run check`; `make docker-test` | 88 of 88 each |
+| `docker compose --profile prod up --build web` (`WEB_PORT=8081`) | 200; keyboard-only battle to "Hitmonlee печели!", 0 console errors, dev handle not exposed; the CI title grep passes |
+| linux/arm64 image (Apple Silicon) via buildx emulation, `--target build` | `npm ci`, 88 of 88 tests, build OK |
+| Node 22.12 (`docker build --build-arg NODE_VERSION=22.12 --target build`) | `npm ci`, 88 of 88 tests, build OK |
+| Lockfile has native packages for every platform | rolldown, lightningcss and TypeScript 7 bindings for win32 x64/arm64, darwin x64/arm64, linux gnu/musl x64/arm64 |
+| CI workflow | ran on GitHub via PR #1 (manual runs need the workflow on `main`): run 47704373837, 5 of 5 jobs green — Node 24 on Windows (47 s), macOS (13 s), Ubuntu (25 s), Node 22.12 on Ubuntu (18 s), Docker images + tests + nginx title check (47 s) |
+
+## PR #1 review fixes — 2026-12-07
+
+Browser checks: `.local/probe/review-fixes.mjs` and `review-immune-phone.mjs` (headless Chrome, dev server on 5179). Screenshots in `~/.cache/screenshots/pokemon/review-*.png`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 95 of 95 tests (6 files; was 88, +4 `messages`, +2 `pokeapi`, +1 `battle`) |
+| Immune hit, Rattata (normal) → Gastly (ghost/poison), light, dark, 390 px | canvas shows "1" and "Почти без ефект…", fits at 390 px; aria-live: "Rattata нанася 1 щета, почти без ефект. Gastly: 89 HP." |
+| Winner shown, focus on „Нова битка“, system theme light → dark | status alpha 1, 0 tweens on it (no fade replay), focus stays on „Нова битка“, background `#1c1c1e` |
+| Error shown, focus on „Скорост ×1“, theme dark → light | focus stays on „Скорост ×1“ (before: moved to „Опитай пак“) |
+| DPR 1 → 2 with a size change (browser zoom) | renderer resolution 2, canvas 2400 px for 1200 CSS px |
+| DPR change without a resize (display move) | not checkable: headless Chrome does not dispatch the dppx media change for a CDP DPR-only override; the `matchMedia` listener is untested |
+| Theme switch during `app.init()` | not run (no reliable way to time it headless); guarded by `if (!app.renderer) return` and a background set after init |
+| `npm ci` in `node:24-slim` with `node_modules` as an anonymous volume (dev container fallback) | installs twice, clears a stale file, host lockfile byte-identical |
+| `node scripts/gen-type-chart.mjs` | output equals the committed `typeChart.ts` except the "Generated by" path |
+| CI `curl --retry` | not run (needs a push) |
+
+## F32 fix — 2026-12-07
+
+Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; headless Chrome, dev server on 5179); `?seed=42` → Machamp (right, upper) wins, `?seed=11` → Rapidash (left, lower) wins. Screenshots `~/.cache/screenshots/pokemon/f32-*.png`.
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 100 of 100 tests (+5 in `tests/layout.test.ts`, one of them checks the line against the worst-case winner box at 1280 × 652, 640 × 292 and 390 × 714) |
+| Line bounds vs the winner's sprite and info bounds | no intersection in 6 of 6 cases: 1280 × 720 (seed 42 light, seed 11 dark), 640 × 360 @2x (both seeds), 390 × 844 @3x (both seeds); line inside the screen in 6 of 6 |
+| Done state, then resize 1280 → 640 and a light → dark switch | line follows (bottom edge, x 175–464), still no intersection |
+| Console | 0 errors except Chrome's GL "ReadPixels" warnings from screenshots |
+
+## Findings register
+
+| id | date | finding | status |
+|---|---|---|---|
+| F1 | 2026-12-06 | DOM buttons vs "всичко се рисува с PixiJS" — owner decision | closed 2026-12-06: Pixi buttons |
+| F2 | 2026-12-06 | GSAP `globalTimeline.timeScale` change + tween created in the same tick → wrong durations (D1); confirm the real ×2 button is unaffected | closed 2026-12-06: probe, see "Build results" (×2 = 817 ms, 23 random toggles, no stall) |
+| F3 | 2026-12-06 | Vite 8 / Vitest 5 on Node 26 | closed 2026-12-06 (D5) |
+| F4 | 2026-12-06 | Type multiplier after `max(1, …)` → 78 endless battles (D2) | closed 2026-12-06: `calcDamage` + tests (normal vs ghost terminates) |
+| F5 | 2026-12-06 | Non-integer world scale can make pixel art uneven | accepted; screenshots at scale 1.42 and 0.87 show no visible artefacts |
+| F6 | 2026-12-06 | White on system blue fails 4.5 : 1; light-theme HP colours fail 3 : 1 (H1) | closed 2026-12-06: `tests/theme.test.ts`, 22 pairs pass |
+| F7 | 2026-12-06 | World-scaled text ≈ 7 px and buttons ≈ 21 px on a 390 px phone (H2) | closed 2026-12-06: portrait world (scale 0.87, text ×1.15 → HP ≈ 15 px), buttons 44 px in screen space |
+| F8 | 2026-12-06 | Canvas exposes nothing to screen readers until Tab (H3) | closed 2026-12-06: `ariaSnapshot` lists the buttons before any Tab |
+| F9 | 2026-12-06 | Canvas text ignores the browser text-size setting (H8) | accepted limitation; 200 % zoom screenshot: no clipping or overlap, but world text does not grow (the world is height-limited at 640 × 360 CSS px) |
+| F10 | 2026-12-06 | tvai (`/mnt/Storage/tonverk-ai`): the Hugging Face token gets 401 on `stabilityai/stable-audio-3-small-sfx`; generation works only with `HF_HUB_OFFLINE=1` from the cached models | open, owner: `uvx hf auth login` before any new model download; not recorded in tvai's own files (other project) |
+| F11 | 2026-12-06 | Tall sprites (Rapidash) covered their own name and HP numbers | fixed 2026-12-06: `spriteBounds.ts` |
+| F12 | 2026-12-06 | Browser drew a second focus ring on Pixi's shadow `<button>` | fixed 2026-12-06: `Button.syncA11y` sets `outline: none` (canvas ring stays) |
+| F13 | 2026-12-06 | Pixi's `deactivateOnMouseMove` default removes the accessible buttons on any mouse move | fixed 2026-12-06: `deactivateOnMouseMove: false` |
+| F14 | 2026-12-06 | "Опитай пак" comes last in Tab order (Pixi appends shadow elements in first-seen order, after the controls bar) | fixed 2026-12-06: `tabFirst` puts its shadow element first; on error, focus moves to it only when focus was already on one of the buttons (keyboard / screen reader), not for mouse users. Probe: Tab order `Опитай пак, Скорост ×1, Пропусни, Нова битка`; Enter retried |
+| F15 | 2026-12-06 | During an attack the jumping sprite passes over its own name and HP block for ≈ 0.3 s | accepted (motion is brief; info is drawn on top) |
+| F16 | 2026-12-06 | Not checked on a real phone or with a real screen reader (VoiceOver/NVDA); only headless Chrome with touch emulation and `ariaSnapshot` | open, owner |
+| F17 | 2026-12-06 | `make clean` also deleted `node_modules/.vite`; running it while a dev server runs breaks that server (its pre-bundled deps answer 504). Happened to the owner's dev server on 5173 during testing | fixed 2026-12-06: `clean` removes only `dist/`. The owner's running server needs a restart |
+| F18 | 2026-12-06 | Windows and macOS onboarding (native npm, GNU make with `cmd.exe`, Docker Desktop polling) not run on those systems; only Linux, arm64 emulation and static checks here | closed 2026-12-06 for npm and make: CI run 47704373837 (PR #1) green on windows-latest, macos-latest and ubuntu (Node 24 and 22.12): `npm ci`, `npm run check` and `make check` 88 of 88, build, `make clean`. Still not run: Docker Desktop on a Windows or macOS host (live-reload polling) |
+| F19 | 2026-12-07 | PR #1 review: an immune hit (mult 0) deals 1 damage but the canvas says "Без ефект…" | fixed 2026-12-07: copy "Почти без ефект…"; the floor of 1 stays (decision above) |
+| F20 | 2026-12-07 | PR #1 review: aria-live announces an immune hit as "не е много ефективно" | fixed 2026-12-07: `mult === 0` branch, `tests/messages.test.ts` |
+| F21 | 2026-12-07 | PR #1 review: README had a PowerShell command (committed commands are POSIX sh) | fixed 2026-12-07: `.env` file next to `compose.yaml` works on every system |
+| F22 | 2026-12-07 | PR #1 review: CI docker job `sleep 2` then one `curl` races nginx start | fixed 2026-12-07: `curl --retry 15 --retry-connrefused --retry-delay 1`; not run until pushed |
+| F23 | 2026-12-07 | PR #1 review: a system theme switch in the error state moved focus to „Опитай пак“ and replayed the winner fade-in | fixed 2026-12-07: `StatusLayer.applyTheme` restyles only (`restyle()`); browser check above |
+| F24 | 2026-12-07 | PR #1 review: renderer resolution fixed at init; blurry after zoom or a move to another display | fixed 2026-12-07: `relayout` resizes at the new DPR, plus a `matchMedia` listener; the listener-only path is not verified |
+| F25 | 2026-12-07 | PR #1 review: dev container fallback ran `npm install`, which can rewrite the host's lockfile | fixed 2026-12-07: `npm ci` (works on the volume, checked) |
+| F26 | 2026-12-07 | PR #1 review: `typeChart.ts` named a generator in gitignored `.local/` | fixed 2026-12-07: `scripts/gen-type-chart.mjs` tracked; header points there |
+| F27 | 2026-12-07 | PR #1 review: `start()` set state and destroyed the scene before its `try`, so a throw could leave the buttons locked | fixed 2026-12-07: moved inside the `try` |
+| F28 | 2026-12-07 | PR #1 review: the "all 18 attacking types" test did not compare `TYPE_CHART` keys | fixed 2026-12-07: keys equal `ALL_TYPES`; defender keys checked too |
+| F29 | 2026-12-07 | PR #1 review: a theme switch during `app.init()` would throw (renderer not yet set) | fixed 2026-12-07: early return + background after init; not reproduced in a browser |
+| F30 | 2026-12-07 | PR #1 review: empty `back_default` accepted as a sprite URL; inherited keys (`constructor`) matched in `SPECIAL_NAMES` and `TYPE_CHART` | fixed 2026-12-07: `''` → `null`; `Object.hasOwn`; tests |
+| F31 | 2026-12-07 | PR #1 review: handover said "nothing pushed" next to two pushes | fixed 2026-12-07 |
+| F32 | 2026-12-07 | Found during extra E1: when the right (upper) fighter won, the winner line at the top edge sat over its name and HP block: touching at 1280 × 720 ("Machamp печели!Machamp"), covering the HP bar at 200 % zoom (640 × 360). The core probes had only left winners at 200 % | fixed 2026-12-07: line at the edge on the loser's side (`winnerAnchor`); unit test with the worst-case winner box, browser check below |
+| F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); the real check is the next CI run, which needs a push |

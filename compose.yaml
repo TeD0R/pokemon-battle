@@ -1,0 +1,35 @@
+# Docker Compose for Windows, macOS and Linux (Docker Desktop, or Docker Engine
+# with the compose plugin). Nothing else needs to be installed on the host.
+#
+#   docker compose up --build                      dev server  http://localhost:5173
+#   docker compose run --rm dev npm test           unit tests
+#   docker compose --profile prod up --build web   production build  http://localhost:8080
+name: pokemon-battle
+
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    ports:
+      # Host port: set DEV_PORT if 5173 is taken.
+      - "${DEV_PORT:-5173}:5173"
+    volumes:
+      - .:/app
+      # Linux packages stay inside the container; the host's node_modules
+      # (built for Windows or macOS) is never used.
+      - /app/node_modules
+    environment:
+      # File-change events from a Windows or macOS host do not always reach the
+      # container; polling keeps live reload working everywhere.
+      VITE_POLL_WATCH: "1"
+    init: true
+
+  web:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: web
+    ports:
+      # Host port: set WEB_PORT if 8080 is taken.
+      - "${WEB_PORT:-8080}:80"
