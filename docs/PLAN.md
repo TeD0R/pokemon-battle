@@ -6,7 +6,7 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 
 This is the core task as merged into `main`: the plan, the decisions and the dated record of the checks behind them. The optional extras, their notes and the findings register from F34 on continue on the [`task/extras`](https://github.com/TeD0R/pokemon-battle/tree/task/extras) branch, which is never merged; its live demo is linked from the README.
 
-- **Branches:** `main` holds the task as set; `task/core` is the branch merged into it (PR #1, then PR #3 for F45 to F48 below); `task/extras` adds the extras on top of `task/core`.
+- **Branches:** `main` holds the task as set, merged from `task/core` (PR #1, then PR #3 for F45 to F48 below), which has since been deleted; `task/extras` adds the extras on top of `main`, and PR #2 shows them as one diff (never merged).
 - **Delivery premortem (2026-12-08):** 22 failure stories for `main`, each closed by a browser probe, a mutation run, CI on the identical tree or a cited read; the table is on `task/extras` ("Delivery premortem — `main`, 2026-12-08"). It found F45 and F46, both fixed here.
 
 ## Stack (checked 2026-12-06 with a throwaway prototype)
