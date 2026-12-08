@@ -4,18 +4,19 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 
 ## Handover (2026-12-06)
 
-### Start here — next session (written 2026-12-07, end of session)
+### Start here — next session (updated 2026-12-08)
 
-- **State:** nothing new is pushed. `task/core`: 2 local commits on `origin/task/core` (`a5b17a6` README, `ad22480` F39). `task/extras`: 11 local commits on `origin/task/extras` (`4d66318`), the last one "Open on an empty stage; draw the arena from the first battle on" (also carries these notes). `npm run check`: 102 of 102 on `task/core`, 154 of 154 on `task/extras`. Working tree clean; no dev server running.
-- **Done this session:** F39 fixed on both branches (checks: "F39 fix — 2026-12-07"); F35 closed; the stage is empty until the first press (checks: EXTRAS.md, "Empty stage until the first battle"); the squash and push plan written and dry-run (next section).
-- **Owner decisions 2026-12-07:** no push until the owner says so; squash first, then one push of both branches so Pages deploys once; 200 % zoom, Safari, a real phone and screen readers are out of scope (F16, F41, F42); F37 and F38 on hold; PR #2's title and description may be updated after the push.
-- **Waiting for the owner:** (1) approve the squash plan or ask for a harder squash; (2) PR #2's diff: accept that it also shows the two core fixes (recommended), or merge `task/core` into `task/extras` after the push; (3) the word to push.
-- **Next steps, in order (main thread, no subagents: each step is small and in-hand):**
-  1. After the owner's OK: run the squash exactly as in "Squash and push plan" (messages ready in `.local/squash-msgs/`); check the empty `git diff` against `backup/extras-pre-squash`.
-  2. Pre-push checks: `npm run check` and `npm run build` on both branches; a dev server of `task/extras` (`npx vite --port 5179 --strictPort` from the main tree; for a second server or a worktree use `.local/vite.wt.config.mjs`, never a second server on the shared cache); probes `requirements.mjs`, `seed-replay.mjs`, `empty-idle.mjs` with `BASE=http://localhost:5179/`.
-  3. On the owner's "push": `git push origin task/core task/extras`.
-  4. Watch CI on PR #1 and PR #2 and the Pages run (`gh run list`); check https://ted0r.github.io/pokemon-battle/ (empty stage at idle, `?seed=42` to "Machamp печели!", `?animated`); update PR #2's title and description with the new commit ids (the current text lists E1–E5 only and says the diff shows only the extras); delete `backup/extras-pre-squash`.
-- **Only the owner can:** push; merge (PR #1, PR #2, F37); decide F38.
+- **State (2026-12-08):** squash done as planned; nothing new is pushed. `task/core`: 2 local commits on `origin/task/core` (`a5b17a6` README, `ad22480` F39). `task/extras`: 9 squashed commits on `origin/task/extras` (`4d66318`) plus the commit with these notes; the squash left `git diff` against `backup/extras-pre-squash` empty. No dev server running.
+- **Checks 2026-12-08, before the push:** `npm run check` 102 of 102 (`task/core`) and 154 of 154 (`task/extras`), `npm run build` clean on both; on a dev server of `task/extras`: `requirements.mjs` 21 pass, 0 fail; `seed-replay.mjs` replay identical to the first run with 0 requests; `empty-idle.mjs` 4 of 4 viewports, 0 errors.
+- **Owner decisions 2026-12-08:** squash plan approved; PR #2's diff may also show the two core fixes (say so in its description); merge PR #1 into `main`; the extras stay on `task/extras` permanently and are never merged. So keep `task/core` too (PR #2's base) and leave PR #2 unmerged.
+- **Waiting for the owner:** the word to push, and to merge PR #1 after it.
+- **Next steps, in order (main thread, no subagents):**
+  1. On the owner's "push": `git push origin task/core task/extras`.
+  2. Watch CI on PR #1 and PR #2 and the Pages run (`gh run list`); check https://ted0r.github.io/pokemon-battle/ (empty stage at idle, `?seed=42` to "Machamp печели!", `?animated`).
+  3. Update PR #2's title and description (new commit ids; the current text lists E1–E5 only and says the diff shows only the extras). Update PR #1's description (it says "Nothing to merge yet" and 88 tests).
+  4. On the owner's "merge #1", with CI green: merge PR #1 into `main` with a merge commit (keeps the commit ids that `task/extras` shares), without deleting `task/core`. `main` has no `pages.yml`, so the live demo stays on `task/extras`.
+  5. Delete `backup/extras-pre-squash`.
+- **Only the owner can:** push; merge; decide F37 and F38.
 - **Probe notes:** scripts and results in `.local/probe/` (gitignored). `f39-info.mjs` and `empty-idle.mjs` force a pair by rewriting the two API requests; `page.evaluate` calls that would return a GSAP object must return nothing (probe pitfall above); in Chrome's mobile emulation `setViewportSize` leaves the page zoomed out, so taps miss afterwards.
 
 This section is the project's handover (working decision 2026-12-06: no separate HANDOVER file, so the repo stays lean for reviewers; reverse by moving it to `HANDOVER.md` or `docs/` before submission).
@@ -60,7 +61,7 @@ This section is the project's handover (working decision 2026-12-06: no separate
 
 Waves 2a and 2b run in parallel after wave 1; they share no files.
 
-## Squash and push plan (proposed 2026-12-07, waits for the owner)
+## Squash and push plan (proposed 2026-12-07; squash run 2026-12-08, push waits)
 
 Unpushed now: `task/core` 2 commits on `origin/task/core` (`51a8143`); `task/extras` 11 on `origin/task/extras` (`4d66318`). Pushed history is never rewritten, so only these are squashed. Each extra stays one commit, as E1–E5 are; only the pairs that belong together are folded.
 
@@ -460,9 +461,10 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | F34 | 2026-12-07 | GitHub Pages (enabled by the owner) serves `task/core` from `/` as plain files: https://ted0r.github.io/pokemon-battle/ answers 200 with the source `index.html`, whose `<script src="/src/main.ts">` is a 404, so the public page is blank | fixed 2026-12-07: owner allowed `task/extras` in the `github-pages` environment and pushed `b3f8e95`; Pages run 47806104106 green; the live URL serves the built app and `?seed=42` played to "Machamp печели!" with 11 of 11 sounds 200 under `/pokemon-battle/audio/` and 0 console errors |
 | F35 | 2026-12-07 | README submission check: the Structure paragraph had six sentences (the task asks for 3–5); on `task/extras` it also leaves out `src/audio/` and the seed module | fixed 2026-12-07 on `task/core` (`a5b17a6`, five sentences, cherry-picked to `task/extras`); closed 2026-12-07: the `task/extras` README names `src/audio/` and `src/app/seed.ts` since the X5–X10 update |
 | F36 | 2026-12-07 | README submission check: "the commands are the same in PowerShell…" above `DEV_PORT=5174 docker compose up`, which works only in POSIX shells | fixed 2026-12-07 (`a5b17a6`): the example says "in a macOS or Linux shell"; the `.env` file covers Windows |
-| F37 | 2026-12-07 | README submission check: the default branch `main` holds only the plan documents (no README, no code), so the repo page a reviewer opens shows neither the app nor how to run it | on hold (owner, 2026-12-07); before: open, owner: merge PR #1 (then PR #2), or send reviewers a branch link. A merge commit rather than a squash keeps PR #2's diff to the extras alone |
+| F37 | 2026-12-07 | README submission check: the default branch `main` holds only the plan documents (no README, no code), so the repo page a reviewer opens shows neither the app nor how to run it | owner decided 2026-12-08: merge PR #1, never PR #2; closes with that merge. Before: on hold (2026-12-07); open, owner: merge PR #1 (then PR #2), or send reviewers a branch link. A merge commit rather than a squash keeps PR #2's diff to the extras alone |
 | F38 | 2026-12-07 | README submission check: `docs/PLAN.md` and `docs/EXTRAS.md` are working notes in a public repo for a job application: the session handover, agent models, the tvai paths (`/mnt/Storage/…`, a `/home/…` path in EXTRAS.md E3) and the Hugging Face token note (F10) | on hold (owner, 2026-12-07); before: open, owner: keep, trim or move them before submission (the Handover's working decision 2026-12-06 already names moving the handover) |
 | F39 | 2026-12-07 | Found during X9, also with the still sprites: the upper fighter's name and HP block is clamped to the top edge of the world, so above a tall sprite the "HP x / y" line can touch its top (Machamp's raised fists, 1280 × 720) | fixed 2026-12-07: upper landscape fighter at y 212 (room for any 96 px sprite), GIFs kept inside the still sprite's box; see "F39 fix — 2026-12-07" |
 | F40 | 2026-12-07 | X9: pixi.js 8.23 `GifSource.from` clears the whole canvas for GIF frames with disposal method 2 instead of only the frame's rectangle, so GIFs that update a patch per frame lose the rest (Machamp's legs, seen in the production check) | fixed 2026-12-07: the browser's `ImageDecoder` decodes the frames; pixi only plays them. Not reported upstream (outward-facing: owner's call) |
 | F41 | 2026-12-07 | Safari not tested for the second-round extras: OGG cries (X7) and `ImageDecoder` (X9) | out of scope (owner, 2026-12-07); before: open, owner: both fail quietly by design (no cry; still sprites), but that is unverified on Safari |
 | F42 | 2026-12-07 | Found during the F39 fix, `task/extras` only: at 200 % zoom (640 × 360 CSS) the five buttons wrap to two rows and the battlefield shrinks, so when the lower fighter wins with a very tall back sprite (Charizard, Dragonite: first opaque row 4) the winner line at the top edge sits on its name (boxes overlap by 7 px, glyphs about 4 px apart). Not caused by F39 (the lower fighter did not move); the F32 unit test only covered the one-row bar | out of scope (owner, 2026-12-07: 200 % zoom is out of scope) |
+| F43 | 2026-12-08 | The extras stay on `task/extras` (owner, 2026-12-08), but the `task/core` README that becomes `main`'s does not name that branch or the live demo, so a reader of the repo page would not find them | open, owner: add one line to the `task/core` README before the push, or leave `main` as the spec solution only |
