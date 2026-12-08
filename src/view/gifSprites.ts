@@ -4,9 +4,9 @@
 // it was. pixi's own GIF decoder is not used: in pixi.js 8.23, disposal method 2 clears the
 // whole canvas instead of the frame's rectangle, which cuts parts off sprites that update
 // only a patch per frame (Machamp's legs disappear).
-import { Assets, CanvasSource, Texture } from 'pixi.js';
+import { Assets, CanvasSource, Texture, path } from 'pixi.js';
 import type { GifSource, GifSprite } from 'pixi.js/gif';
-import { withTimeout } from '../app/deadline';
+import { loadWithDeadline, pixiForgetter } from '../app/deadline';
 
 /** What a sprite URL loads as: a texture, or a GIF when `?animated` is on. */
 export type SpriteArt = Texture | GifSource;
@@ -43,18 +43,19 @@ export function gifSprite(source: GifSource, playing: boolean): GifSprite {
  * With a deadline (F45): a stalled request ends in the sprite error and „Опитай пак“ instead
  * of an endless loader.
  */
-export async function loadSpriteArt(urls: string[]): Promise<Record<string, SpriteArt>> {
-  try {
-    return await withTimeout(loadAll(urls), SPRITE_TIMEOUT_MS);
-  } catch (err) {
-    // A timed-out request is still pending in Pixi's loader (or in `gifs`), which would hand
-    // the same stalled promise to „Опитай пак“; forget it, so the retry sends a fresh request.
-    for (const url of urls) {
-      if (!Assets.cache.has(url)) delete Assets.loader.promiseCache[url];
-      if (!decodedGifs.has(url)) gifs.delete(url);
-    }
-    throw err;
-  }
+export function loadSpriteArt(urls: string[]): Promise<Record<string, SpriteArt>> {
+  // A timed-out request is still pending in Pixi's loader (or in `gifs`), which would hand
+  // the same stalled promise to „Опитай пак“; forget it, so the retry sends a fresh request.
+  const forgetStill = pixiForgetter({
+    cache: Assets.cache,
+    promiseCache: Assets.loader.promiseCache,
+    toKey: (url) => path.toAbsolute(url),
+  });
+  const forget = (url: string): void => {
+    forgetStill(url);
+    if (!decodedGifs.has(url)) gifs.delete(url);
+  };
+  return loadWithDeadline(urls, loadAll, SPRITE_TIMEOUT_MS, forget);
 }
 
 async function loadAll(urls: string[]): Promise<Record<string, SpriteArt>> {
