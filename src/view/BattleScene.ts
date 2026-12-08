@@ -1,6 +1,6 @@
 import { Container, type Texture } from 'pixi.js';
 import type { BattleResult, Side, TurnEvent } from '../battle/types';
-import { enterTimeline, faintTimeline, turnTimeline, type FxContext } from './effects';
+import { enterTimeline, faintTimeline, turnTimeline, type CritEffect, type FxContext } from './effects';
 import type { WorldLayout } from './layout';
 import { AnimationTracker, play, type PlayResult } from './play';
 import { PokemonView } from './PokemonView';
@@ -22,6 +22,8 @@ export class BattleScene {
   /** Added to the world container; also the crit shake target. */
   readonly root = new Container();
   private readonly fx = new Container();
+  /** Behind both fighters: the crit effect draws here, so it never covers a number or a word. */
+  private readonly fxBehind = new Container();
   private readonly views: Record<Side, PokemonView>;
   private readonly tracker = new AnimationTracker();
   private readonly ctx: FxContext;
@@ -33,14 +35,15 @@ export class BattleScene {
     layout: WorldLayout,
     theme: Theme,
     reducedMotion: boolean,
+    critEffect?: CritEffect,
   ) {
     this.root.label = 'battle-scene';
     this.views = {
       left: new PokemonView(result.left, textures.left, textures.mirrored, layout, theme),
       right: new PokemonView(result.right, textures.right, false, layout, theme),
     };
-    this.root.addChild(this.views.left, this.views.right, this.fx);
-    this.ctx = { fx: this.fx, shakeTarget: this.root, layout, theme, reducedMotion };
+    this.root.addChild(this.fxBehind, this.views.left, this.views.right, this.fx);
+    this.ctx = { fx: this.fx, fxBehind: this.fxBehind, critEffect, shakeTarget: this.root, layout, theme, reducedMotion };
   }
 
   enter(): Promise<PlayResult> {
@@ -73,7 +76,7 @@ export class BattleScene {
       v.info.alpha = 1;
     }
     this.root.position.set(0, 0);
-    for (const child of this.fx.removeChildren()) child.destroy();
+    for (const child of [...this.fxBehind.removeChildren(), ...this.fx.removeChildren()]) child.destroy();
   }
 
   applyTheme(theme: Theme): void {
