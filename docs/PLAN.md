@@ -11,7 +11,8 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 - **Earlier checks 2026-12-08:** before the first push, `npm run check` 102 of 102 (`task/core`) and 154 of 154 (`task/extras`); after it, CI 5 of 5 on both (runs 48019307556, 48019601143), Pages run 48019298242, live demo fine.
 - **CI for `task/extras`:** `gh workflow run ci.yml --ref task/extras` (F44).
 - **Delivery premortem of `main` (2026-12-08, owner request):** see "Delivery premortem — `main`, 2026-12-08" below: 22 stories; F45 and F46 found, both fixed since (see its follow-up line).
-- **Next steps:** (1) owner merges PR #3 into `main`; (2) check `main` after the merge (`git diff task/core origin/main` empty; the README renders); (3) CI on `task/extras` by hand and the Pages deploy of the F45 fix (live check).
+- **After the push of `task/extras` (`1cf0293`):** CI by hand 5 of 5 (run 48029114139; macOS queued about 10 min); Pages run 48029108623 deployed; live demo: `live-check.mjs` (empty stage at idle; `?animated&seed=42` to "Machamp печели!", 4 GIFs 200, 0 errors) and `f45-live.mjs` (stalled sprites: sprite error after 8.2 s, „Опитай пак“ recovered, 0 page errors).
+- **Next steps:** (1) owner merges PR #3 into `main` (merge commit, keep `task/core`); (2) then check `main`: `git diff task/core origin/main` prints nothing, and the repo page shows the new `docs/PLAN.md` status note.
 - **Only the owner can:** merge PR #3; anything that rewrites pushed history (the commit author email and co-author lines on `main` stay as they are).
 - **Probe notes:** scripts and results in `.local/probe/` (gitignored). `f39-info.mjs` and `empty-idle.mjs` force a pair by rewriting the two API requests; `page.evaluate` calls that would return a GSAP object must return nothing (probe pitfall above); in Chrome's mobile emulation `setViewportSize` leaves the page zoomed out, so taps miss afterwards.
 
