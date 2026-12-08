@@ -543,6 +543,17 @@ The task's last bonus, „Spine ефект при критичен удар“. 
 | Console | 0 errors; the only warnings are Chrome's GL "ReadPixels" warnings, as before |
 | Not run | the Docker dev server (`docker compose up`) with the new lockfile; Safari; CI (needs a push) |
 
+**On `task/extras`, after merging `main` (2026-12-08):** `npm run check` 166 of 166; `npm run build` built, and a search of `dist/` for Spine finds 0 files. The extras' dev server (port 5183) gave the same seeds with crits (1, 3, 4, 5). With `?seed=3`:
+
+- 4 mid-burst shots (`~/.cache/screenshots/pokemon/extras-spine-crit-*.png`, 1280 × 800 and 390 × 844, light and dark): the burst sits behind Koffing and under the sparks, with the arena, the log and the seed label in place.
+- *Reduce motion*: 1 crit, 0 bursts.
+- Speed: 500 ms at ×1, 246 ms at ×2.
+- „Пропусни“ mid-burst: 0 bursts left, the battle ends in `done`.
+- 3 battles: 41 world nodes and 2 tweens after each (the breathing loops), 1 burst created and 1 destroyed.
+- `ariaSnapshot` mid-burst: `h1`, the live line, the 5 buttons.
+
+The first skip run hung because the probe returned a GSAP object from `page.evaluate`, the pitfall in "Probe notes". With the probe fixed, the rerun passed.
+
 ## Findings register
 
 | id | date | finding | status |
