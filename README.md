@@ -2,6 +2,8 @@
 
 Press **„Нова битка“** and two random Pokémon (ids 1–151, from [PokeAPI](https://pokeapi.co/)) fight until one faints. Everything on screen is drawn with **PixiJS v8** and animated with **GSAP**; no game engine.
 
+This is the task as set. The optional extras (seeded replay, sound, animated sprites and more) are kept on the [`task/extras`](https://github.com/TeD0R/pokemon-battle/tree/task/extras) branch, with a [live demo](https://ted0r.github.io/pokemon-battle/).
+
 ## Run
 
 Pick one of the three ways below. The commands are the same in PowerShell (Windows), Terminal (macOS) and any Linux shell.
