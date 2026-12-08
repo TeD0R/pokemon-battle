@@ -51,7 +51,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 | Requirement | Where |
 |---|---|
 | Two distinct ids, parallel requests, loader | `pickTwoIds`, `fetchPair` in `src/api/pokeapi.ts`; loader in `StatusLayer` |
-| Network error → message + „Опитай пак“, no freeze | `BattleController.start` `catch`; 8 s `AbortSignal.timeout`; retry reuses the same pair and the cache |
+| Network error → message + „Опитай пак“, no freeze | `BattleController.start` `catch`; an 8 s deadline on each PokeAPI request (`AbortSignal.timeout`) and on the sprite load (`withTimeout`); retry reuses the same pair and the cache |
 | `Assets.load`, back/front sprites, mirrored fallback, nearest scaling | `controller.ts`, `pickSprites`, `PokemonView`; `TextureStyle.defaultOptions.scaleMode = 'nearest'` |
 | Name + HP bar (Graphics), smooth shrink, green → yellow → red | `HpBar.ts` |
 | Enter, attack (timeline), hit blink + damage number, crit shake, faint + „X печели!“ | `effects.ts`, `StatusLayer.ts` |

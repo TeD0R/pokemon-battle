@@ -5,6 +5,7 @@ import { createPokeApi, pickTwoIds } from './api/pokeapi';
 import { defaultRng, mulberry32 } from './battle/rng';
 import type { Rng } from './battle/types';
 import { BattleController } from './app/controller';
+import { withTimeout } from './app/deadline';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
@@ -33,6 +34,26 @@ function readDevFlags(): DevFlags {
     forceMirror: q.has('forceMirror'),
     seed: seed !== null && seed !== '' && Number.isFinite(Number(seed)) ? Number(seed) : null,
   };
+}
+
+/** Sprites get the same deadline as each PokeAPI request. */
+const SPRITE_TIMEOUT_MS = 8000;
+
+/**
+ * `Assets.load` with a deadline (F45): a stalled request ends in the sprite error and
+ * „Опитай пак“ instead of an endless loader.
+ */
+async function loadSprites(urls: string[]): Promise<Record<string, Texture>> {
+  try {
+    return await withTimeout(Assets.load<Texture>(urls), SPRITE_TIMEOUT_MS);
+  } catch (err) {
+    // A timed-out request is still pending in Pixi's loader, which would hand the same
+    // stalled promise to „Опитай пак“; forget it, so the retry sends a fresh request.
+    for (const url of urls) {
+      if (!Assets.cache.has(url)) delete Assets.loader.promiseCache[url];
+    }
+    throw err;
+  }
 }
 
 /** Reads `env(safe-area-inset-*)` through a hidden probe element. */
@@ -169,7 +190,7 @@ async function main(): Promise<void> {
     api,
     rng,
     pickIds: () => pickTwoIds(rng),
-    loadTextures: (urls) => Assets.load<Texture>(urls),
+    loadTextures: loadSprites,
     world,
     status,
     buttons: { newBattle, speed, skip },
