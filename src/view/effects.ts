@@ -4,16 +4,32 @@ import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import { effectSound, type SfxId } from '../audio/sounds';
 import type { Side, TurnEvent } from '../battle/types';
-import type { WorldLayout } from './layout';
+import { LANDSCAPE, type WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
 import { FONT, worldTextResolution } from './fonts';
 import { HIT_STOP, shakeAmplitude, shakeKeyframes } from './feel';
 import { SPARKS_CRIT, SPARKS_HIT, type ParticlePool } from './particles';
 
+/** Where a crit effect draws: its layer, the defender's centre, the world scale and the crit colour. */
+export interface CritSpot {
+  layer: Container;
+  x: number;
+  y: number;
+  scale: number;
+  color: number;
+}
+
+/** An extra effect on a crit (the Spine burst in the dev server): it adds its tweens to `tl` at `at`. */
+export type CritEffect = (tl: gsap.core.Timeline, spot: CritSpot, at: gsap.Position) => void;
+
 export interface FxContext {
   /** Layer for floating numbers, words and the flash. */
   fx: Container;
+  /** Layer behind both fighters, for the crit effect. */
+  fxBehind: Container;
+  /** Loaded only in the dev server (Spine licence, see README). */
+  critEffect?: CritEffect;
   /** Pooled sparks for the hit burst (under the numbers). */
   particles: ParticlePool;
   /** Shaken on every hit (harder on a crit): the camera, so the arena shakes too. At rest its offset is 0. */
@@ -102,7 +118,8 @@ export interface HitFeel {
  * (hit-stop); then the attacker springs back, the defender blinks and recoils, sparks in
  * the attacker's type colour burst, the scene shakes with the damage, its HP bar shrinks
  * and the damage floats up. A crit shows a bigger coloured number plus the word and
- * shakes harder. Reduced motion: no hit-stop, no shake, a soft flash instead of sparks
+ * shakes harder; in the dev server a Spine burst also plays behind the defender.
+ * Reduced motion: no hit-stop, no shake, no Spine burst, a soft flash instead of sparks
  * (and a screen flash on a crit).
  */
 export function turnTimeline(
@@ -192,6 +209,16 @@ export function turnTimeline(
     // Every hit shakes with its share of the defender's max HP; a crit shakes harder and longer.
     const amp = shakeAmplitude(feel.share, turn.crit);
     tl.to(ctx.shakeTarget, { keyframes: shakeKeyframes(amp, turn.crit) }, 'hit');
+    if (turn.crit) {
+      const spot = {
+        layer: ctx.fxBehind,
+        x: defender.x,
+        y: defender.y,
+        scale: ctx.layout.spriteScale / LANDSCAPE.spriteScale,
+        color: ctx.theme.crit,
+      };
+      ctx.critEffect?.(tl, spot, 'hit');
+    }
   }
 
   // Short pause before the next turn (part of the timeline, so ×2 and "Пропусни" apply).

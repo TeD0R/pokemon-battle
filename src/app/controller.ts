@@ -5,6 +5,7 @@ import type { AudioOut } from '../audio/sounds';
 import { simulateBattle } from '../battle/engine';
 import type { Pokemon, Side } from '../battle/types';
 import { BattleScene } from '../view/BattleScene';
+import type { CritEffect } from '../view/effects';
 import type { Button } from '../view/Button';
 import type { SpriteArt } from '../view/gifSprites';
 import { winnerAnchor, type Anchor, type WorldLayout } from '../view/layout';
@@ -43,6 +44,8 @@ export interface ControllerDeps {
   reducedMotion(): boolean;
   /** Dev flag: draw the left fighter with its mirrored front sprite. */
   forceMirror?: boolean;
+  /** Extra crit effect: the Spine burst, loaded only in the dev server. */
+  critEffect?: CritEffect;
 }
 
 const other = (s: Side): Side => (s === 'left' ? 'right' : 'left');
@@ -164,6 +167,7 @@ export class BattleController {
         this.d.reducedMotion(),
         this.d.audio,
         this.d.world,
+        this.d.critEffect,
       );
       this.scene = scene;
       this.d.world.addChild(scene.root);

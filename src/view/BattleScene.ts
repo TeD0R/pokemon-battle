@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { Container } from 'pixi.js';
 import { variedRate, type AudioOut } from '../audio/sounds';
 import type { BattleResult, Side, TurnEvent } from '../battle/types';
-import { enterTimeline, faintTimeline, turnTimeline, type FxContext } from './effects';
+import { enterTimeline, faintTimeline, turnTimeline, type CritEffect, type FxContext } from './effects';
 import { hitShare, typeColor } from './feel';
 import type { SpriteArt } from './gifSprites';
 import type { WorldLayout } from './layout';
@@ -29,6 +29,8 @@ export class BattleScene {
   readonly root = new Container();
   private readonly fx = new Container();
   private readonly particles = new ParticlePool();
+  /** Behind both fighters: the crit effect draws here, so it never covers a number or a word. */
+  private readonly fxBehind = new Container();
   private readonly views: Record<Side, PokemonView>;
   private readonly tracker = new AnimationTracker();
   private readonly ctx: FxContext;
@@ -45,20 +47,32 @@ export class BattleScene {
     private readonly audio: AudioOut,
     /** Holds the arena and this scene's root; the hits shake it. */
     private readonly camera: Container,
+    critEffect?: CritEffect,
   ) {
     this.root.label = 'battle-scene';
     this.views = {
       left: new PokemonView(result.left, textures.left, textures.mirrored, layout, theme, !reducedMotion),
       right: new PokemonView(result.right, textures.right, false, layout, theme, !reducedMotion),
     };
-    this.root.addChild(this.views.left, this.views.right, this.particles, this.fx);
+    this.root.addChild(this.fxBehind, this.views.left, this.views.right, this.particles, this.fx);
     const sound = (id: Parameters<AudioOut['play']>[0], rate?: number) => {
       if (!this.silent) audio.play(id, rate);
     };
     const cry = (side: Side, rate?: number) => {
       if (!this.silent) audio.playCry(result[side].pokemon.cry, rate);
     };
-    this.ctx = { fx: this.fx, particles: this.particles, shakeTarget: camera, layout, theme, reducedMotion, sound, cry };
+    this.ctx = {
+      fx: this.fx,
+      fxBehind: this.fxBehind,
+      critEffect,
+      particles: this.particles,
+      shakeTarget: camera,
+      layout,
+      theme,
+      reducedMotion,
+      sound,
+      cry,
+    };
   }
 
   /** Slide in; once both stand, they start breathing (not under reduced motion). */
@@ -117,7 +131,7 @@ export class BattleScene {
       v.shadow.alpha = 1;
     }
     this.camera.position.set(0, 0);
-    for (const child of this.fx.removeChildren()) child.destroy();
+    for (const child of [...this.fxBehind.removeChildren(), ...this.fx.removeChildren()]) child.destroy();
     this.particles.reset();
   }
 

@@ -16,6 +16,7 @@
     "check": "tsc --noEmit && vitest run"
   },
   "dependencies": {
+    "@esotericsoftware/spine-pixi-v8": "4.3.13",
     "gsap": "3.15.1",
     "pixi.js": "8.23.0"
   },

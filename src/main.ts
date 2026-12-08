@@ -10,6 +10,7 @@ import { ControlsBar, type Insets } from './view/ControlsBar';
 import { fitWorld, layoutFor, logBand, pickOrientation, type WorldLayout } from './view/layout';
 import { Arena } from './view/Arena';
 import { BattleLog } from './view/BattleLog';
+import type { CritEffect } from './view/effects';
 import { enableGifSprites, loadSpriteArt } from './view/gifSprites';
 import { SeedLabel } from './view/SeedLabel';
 import { drawSpeaker } from './view/icons';
@@ -82,6 +83,10 @@ async function main(): Promise<void> {
     applyTheme();
   });
 
+  // Spine crit effect: dev server only (Spine licence, see README). The runtime registers its
+  // render pipe when imported, so it loads before app.init(); production builds drop the branch.
+  const spine = import.meta.env.DEV ? await import('./view/spine/critBurst') : null;
+
   const app = new Application();
   await app.init({
     resizeTo: window,
@@ -98,6 +103,15 @@ async function main(): Promise<void> {
   app.renderer.background.color = theme.background;
   app.canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(app.canvas);
+
+  let critEffect: CritEffect | undefined;
+  if (spine) {
+    try {
+      critEffect = await spine.loadCritBurst();
+    } catch (err) {
+      console.warn('Spine crit effect not loaded; crits keep the shake only.', err);
+    }
+  }
 
   const readInsets = createSafeAreaReader();
   const world = new Container({ label: 'world' });
@@ -254,6 +268,7 @@ async function main(): Promise<void> {
     theme: () => theme,
     reducedMotion: prefersReducedMotion,
     forceMirror: flags.forceMirror,
+    critEffect,
   });
 
   app.renderer.on('resize', relayout);

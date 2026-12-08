@@ -20,6 +20,7 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 - **Branch tidy-up (2026-12-08, owner: "tidy up the remote, task/core is in main, this branch should be deleted; main should be pulled in task/extras and conflicts fixed"):** `main` merged into `task/extras` (`ffa78af`); all seven conflicts keep the `task/extras` side, because every core change on `main` was already here in adapted form (the merge commit lists them), so the tree equals `78cc328`'s and `npm run check` gave 162 of 162, build clean. PR #2 retargeted to `main` (no conflict now; F44 closed); the Pages source and the `github-pages` deployment policies no longer name `task/core`; then `task/core` deleted on GitHub and locally (it was `2c5ecb3`, in `main` since `d876add`). Branches now: `main` (the task as set) and `task/extras` (`main` + the extras).
 - **After the tidy-up push (`f80f029`):** CI ran on PR #2 by itself, 5 of 5 (run 48055506172); Pages run 48055497929 deployed; `live-check.mjs` (empty stage at idle; `?animated&seed=42` to "Machamp печели!", 4 GIFs 200, 0 errors). Fresh `git clone` of `task/extras`: only `main` and `task/extras` on the remote, `npm i` left the tree clean, 162 of 162 tests in 10 files, build clean. Logged out on GitHub (`.local/probe/gh-repo.mjs`): repo page "2 Branches", the About text and the demo link; PR #2 "into main from task/extras", 46 files changed, no conflict notice. PR #2's description updated for the `main` base (162 tests, the F45 row). Found F50 and F51. This notes commit is local: the push of it was refused by the session's permission check; the owner pushes it.
 - **F50 and F51 (2026-12-08, owner: "ok" to both):** the tooling sentence is in the cover note (F50 closed); PR #4 fixes `main`'s branch line (F51) and is merged into `task/extras` (`e06225e`). The owner pushes `task/extras`, then merges PR #4 with a merge commit and deletes `fix/plan-branch-note`.
+- **Spine crit effect (2026-12-08, owner: "plan and add it for the main branch only for local testing and reviewing", then "push, open and merge the request"):** built on `task/spine` from `main` (one commit, `c127cf4`); PR #5 merged into `main` as `37b480e` after CI 5 of 5 (run 48067241903); then `main` merged into `task/extras`. The effect runs only in the dev server; production builds, so the Pages deploy too, carry no Spine (the `dev-only-spine` plugin fails the build otherwise). Details: "Spine crit effect — 2026-12-08" below; it supersedes the F49-era decision "Spine stays out". F53 (licence for reviewers) is the owner's to ask.
 - **Next steps:** the owner sends the cover note (owner, 2026-12-08: later). PR #2 (`task/extras` → `main`) stays open and is never merged: it shows the extras as one diff, like the compare link in the note.
 - **Only the owner can:** anything that rewrites pushed history (the commit author email and co-author lines on `main` stay as they are).
 - **Probe notes:** scripts and results in `.local/probe/` (gitignored). `f39-info.mjs` and `empty-idle.mjs` force a pair by rewriting the two API requests; `page.evaluate` calls that would return a GSAP object must return nothing (probe pitfall above); in Chrome's mobile emulation `setViewportSize` leaves the page zoomed out, so taps miss afterwards.
@@ -175,7 +176,7 @@ tests/
    - ×2: `gsap.globalTimeline.timeScale(2)` set **only from the button handler**, never in the same tick as creating a tween or delayedCall (see F2).
    - "Пропусни": skip flag + `progress(1)` on the running timeline (not `kill`, not a huge timeScale), then HP bars jump to final values and a short faint plays.
    - Type effectiveness: attacker's best type vs defender's types (dual types multiply), using the checked-in chart. Shown as "Super effective!" / "Not very effective…" text.
-   - Spine skipped (extra runtime + assets, not worth it in 3–4 h).
+   - Spine skipped (extra runtime + assets, not worth it in 3–4 h). Added later for the dev server only: see "Spine crit effect" below.
 9. **README** — `npm i` / `npm run dev` / `npm test`, Node ≥ 22.12, 3–5 sentences on structure, Decisions. Run the browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and screenshots: 1280 × 720 and 390 × 844, light and dark, states idle / loading / mid-battle / crit / HP < 5 % / winner / error, plus browser zoom 200 %. Run `apple-hig` again. Squash.
 
 ## Decisions (working, 2026-12-06)
@@ -493,7 +494,54 @@ Working decisions (2026-12-08):
 - **English**, like the README and the docs. Reverse: translate the note into Bulgarian, the language of the task.
 - **No statement on tooling in the note body.** `main`'s history carries Co-Authored-By lines and `task/extras` names the agent models; whether the note says so up front is the owner's call. An optional sentence sits under the note.
 - **No time spent stated:** not recorded anywhere in the project.
-- **Spine stays out (owner asked why, 2026-12-08).** Facts checked on esotericsoftware.com that day: the runtime is `@esotericsoftware/spine-pixi-v8` (~4.2, needs PixiJS ≥ 8.16, so it would fit); it loads a skeleton (`.skel` or `.json`), an `.atlas` and its `.png` pages, which only the Spine Editor makes; "Purchasing Spine enables saving projects and exporting animation data", so the free trial cannot export (Essential is $69); the Spine Runtimes License asks that each user hold an editor licence unless the integrator has one, and evaluation is outside that. PokeAPI's sprites are single images, so Spine could only add a separate crit effect, not animate the Pokémon. The crit already has a stronger effect (scene shake, or a flash under reduce motion). Reverse: the owner buys an editor licence (or supplies an exported effect), then about 2–3 h for the effect, its loading and cleanup in `BattleScene.destroy`, and the checks (estimate).
+- **Spine stays out (owner asked why, 2026-12-08).** Facts checked on esotericsoftware.com that day: the runtime is `@esotericsoftware/spine-pixi-v8` (~4.2, needs PixiJS ≥ 8.16, so it would fit); it loads a skeleton (`.skel` or `.json`), an `.atlas` and its `.png` pages, which only the Spine Editor makes; "Purchasing Spine enables saving projects and exporting animation data", so the free trial cannot export (Essential is $69); the Spine Runtimes License asks that each user hold an editor licence unless the integrator has one, and evaluation is outside that. PokeAPI's sprites are single images, so Spine could only add a separate crit effect, not animate the Pokémon. The crit already has a stronger effect (scene shake, or a flash under reduce motion). Reverse: the owner buys an editor licence (or supplies an exported effect), then about 2–3 h for the effect, its loading and cleanup in `BattleScene.destroy`, and the checks (estimate). **Superseded 2026-12-08:** the owner asked for it on `main` for local testing and review only. The skeleton is now written by a script, so no editor export is needed, and the runtime stays out of production builds. See "Spine crit effect — 2026-12-08".
+
+## Spine crit effect — 2026-12-08 (dev server only)
+
+The task's last bonus, „Spine ефект при критичен удар“. Owner decision (2026-12-08): add it to `main` for local testing and review only, without buying the Spine Editor.
+
+**Licence facts** (read on esotericsoftware.com and in the spine-runtimes README, 2026-12-08). Building the runtime in and evaluating it costs nothing. Anyone else who uses a product that contains it needs their own Spine licence, unless the integrator holds one. The free trial cannot save or export, so it cannot make the skeleton files. So:
+
+- The skeleton is written by hand. `scripts/gen-crit-burst.mjs` writes the skeleton JSON, the atlas and the PNG; no editor is involved. The JSON follows the 4.3 parser (`SkeletonJson.js` in `@esotericsoftware/spine-core` 4.3.13). The public JSON-format page still describes 3.8.
+- The runtime loads only in the dev server (`npm run dev`, `docker compose up`), through a dynamic import under `import.meta.env.DEV`. A production build (`npm run build`, the Docker `prod` profile, a Pages deploy if `main` is ever merged into `task/extras`) has no Spine code or assets. A Vite plugin fails the build if any Spine module or asset ends up in the output.
+- Reviewers who run the dev server use the runtime. Under the licence they need their own Spine licence. The README says so.
+
+**Plan:**
+
+1. Pin `@esotericsoftware/spine-pixi-v8` 4.3.13, the current release; it needs `pixi.js` ≥ 8.16, and `main` has 8.23.0.
+2. Write the generator and its three outputs in `src/view/spine/`: two rings and eight rays, white, tinted at runtime with the theme's crit colour.
+3. Write `src/view/spine/critBurst.ts`. It parses the atlas and the skeleton and returns a `CritEffect` that adds the burst to a turn's timeline. GSAP drives the animation (`autoUpdate: false`, `spine.update(dt)` from a tween), so ×2, „Пропусни“ and `BattleScene.destroy` apply to it like to every other tween.
+4. Wire it in. `main.ts` imports the module before `app.init()`, because the runtime registers its render pipe on import. The effect passes from `ControllerDeps` to `BattleScene` and on to `FxContext`. It draws in a new layer behind both fighters, so it never covers the damage number or the words.
+5. Under *reduce motion*, show no burst; the existing flash stays.
+6. Checks: a unit test that the hand-written skeleton parses and has the expected animation, length and slots; a guard test that only `main.ts` imports the Spine module, as a dynamic import under `import.meta.env.DEV`; `npm run build` passes the leak check, which goes red when the guard is removed; a browser check with a seed that crits early, at 1280 × 800 and 390 × 844, light and dark, *reduce motion*, ×2, „Пропусни“, and the cleanup counts after three battles.
+
+**Working decisions** (2026-12-08; each says what would reverse it):
+
+- **Dev server only**, through `import.meta.env.DEV`: the owner asked for local testing and review only. Reverse: if the owner or the company that set the task holds a Spine licence that covers the people who run it, drop the guard in `main.ts`, the `dev-only-spine` plugin and the guard test.
+- **Skeleton written by a script**, not taken from Spine's example exports. Those exports are offered "to evaluate the Spine Runtimes", and the repo is public. Reverse: an exported effect from a licensed editor replaces the three files.
+- **Runtime 4.3.13** (the current `latest`), not 4.2: the JSON is written for the 4.3 parser. In 4.3, rotate keys use `value`, and a bezier takes four numbers per value in time and value units.
+- **The burst comes in addition to the shake.** It draws behind both fighters (a new `fxBehind` layer), so the damage number and the words stay on top. Under *reduce motion* there is no burst, and the flash stays.
+- **GSAP drives the Spine clock** (`autoUpdate: false`): ×2, „Пропусни“ and `killAll` need no Spine-specific code.
+- **The module loads before `app.init()`**, because importing the runtime registers its render pipe (`extensions.add(SpinePipe)` in `SpinePipe.js`), and that has to happen before the renderer is created. Loading it after init was not tried.
+- **Smaller than the first try** (F52): the rays end 123 world px from the centre, and the rings stop at radius 70 (ring) and 57 (echo).
+
+**Results** (`.local/probe/spine-crit.mjs`, results in `spine-crit-*.json`; headless Chrome against the worktree's dev server on port 5182; screenshots `~/.cache/screenshots/pokemon/spine-crit-*.png`):
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 114 of 114 tests (3 new in `tests/critBurst.test.ts`, 1 new guard) |
+| `npm run build` | built; the leak check passes; `grep` of `dist/` for `esotericsoftware`, `Spine Runtimes`, `crit-burst`, `SkeletonJson`: 0 files |
+| Mutation: `main.ts` imports the module without the `import.meta.env.DEV` guard | `vite build` fails with the plugin's message (every Spine module listed); guard test 1 of 4 fails |
+| Seeds 1–6 at ×2 | 5 seeds have a crit; bursts equal crits in 5 of 5 |
+| Mid-burst screenshots (t ≈ 0.18–0.21 s), `?seed=3` (Charizard against Koffing) | 1280 × 800 and 390 × 844 @3x, light and dark: 4 shots. The burst sits behind Koffing in the crit colour of each theme and stays on screen; the number and the words are on top. After F52, two ray tips still pass behind the defender's "HP x / y" line at the peak |
+| *Reduce motion* | 1 crit announced, 0 bursts |
+| ×2 | burst on screen 499 ms at ×1, 249 ms at ×2 |
+| „Пропусни“ mid-burst | 0 bursts left right after the press; the battle ends in `done` |
+| Cleanup, 3 battles in one page | 20 world nodes and 0 tweens after each; 3 bursts created, 3 destroyed |
+| `ariaSnapshot` mid-burst | `h1`, the live line ("…, критичен удар. …"), the 3 buttons; the effect is canvas only |
+| 200 % text | n/a: no layout change |
+| Console | 0 errors; the only warnings are Chrome's GL "ReadPixels" warnings, as before |
+| Not run | the Docker dev server (`docker compose up`) with the new lockfile; Safari; CI (needs a push) |
 
 ## Findings register
 
@@ -550,3 +598,5 @@ Working decisions (2026-12-08):
 | F49 | 2026-12-08 | Reviewer handover: the GitHub repo's About had no description and no website, so the repo page showed the live demo only inside the README | fixed 2026-12-08 (owner: "ok for all"): `gh repo edit` set the website to the live demo and the description to "Pokémon Battle test task: PixiJS v8 + GSAP, TypeScript, Vite"; `gh repo view` shows both |
 | F50 | 2026-12-08 | Branch tidy-up check: the repo page a reviewer opens lists "claude" under Contributors (from the Co-Authored-By lines on `main`), while the cover note says nothing about tooling | closed 2026-12-08 (owner: "ok, add the tooling sentence"): the cover note now says "I used Claude Code as a coding assistant; the commit history shows it." History stays as it is |
 | F51 | 2026-12-08 | Branch tidy-up: `main`'s `docs/PLAN.md` status note still says "`task/core` is the branch merged into it" and "`task/extras` adds the extras on top of `task/core`", but `task/core` is deleted and `task/extras` now sits on `main` | fix in PR #4 (`fix/plan-branch-note` → `main`, `f9570b9`, owner "ok" 2026-12-08), merged into `task/extras` too (`e06225e`); waits for the owner's merge, with a merge commit: `git merge-tree` on a simulated `main` gives a clean PR #2 after a merge commit and a `docs/PLAN.md` conflict after a squash |
+| F52 | 2026-12-08 | Spine burst, first size: on a 390 px phone the rays ran off the left edge and crossed the defender's name and HP line | fixed 2026-12-08: smaller rings, rays end at 123 world px and fade by 0.38 s; screenshots retaken. Accepted: at the peak (about 0.2 s) two ray tips still pass behind the "HP x / y" line of a small sprite; the text stays on top. Reverse: mask the burst below the info block |
+| F53 | 2026-12-08 | Spine licence for reviewers: anyone who runs the dev server uses the Spine runtime, and the licence asks them to hold a Spine licence. Nobody has asked the company that set the task whether its licence covers its reviewers | open: owner to ask the company (only the owner can) |

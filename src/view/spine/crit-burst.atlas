@@ -1,0 +1,7 @@
+crit-burst.png
+size:256,128
+filter:Linear,Linear
+ring
+bounds:0,0,128,128
+ray
+bounds:128,0,128,32

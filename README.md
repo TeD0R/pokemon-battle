@@ -62,7 +62,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 | Each turn awaited, no nested callbacks, no `setTimeout` | `play()` in `src/view/play.ts`; the turn loop in `controller.ts`; guard test |
 | „Нова битка“ locked during a battle; new battle destroys objects and kills tweens | `BattleController.setState`, `BattleScene.destroy` |
 | Logic testable without PixiJS | `src/battle/*`, `tests/battle.test.ts` |
-| Bonus | ×2 speed (`gsap.globalTimeline.timeScale`), „Пропусни“, type effectiveness, cache, unit tests, TypeScript, phone layout |
+| Bonus | ×2 speed (`gsap.globalTimeline.timeScale`), „Пропусни“, type effectiveness, cache, unit tests, TypeScript, phone layout; Spine effect on a crit, in the dev server only (`src/view/spine/`, see Decisions) |
 
 ## Decisions
 
@@ -80,7 +80,7 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 - **Prefetch (extra):** the seed of the next „Нова битка“ is drawn in advance, so its pair, sprites and cries load while the current battle plays, and the next battle starts at once. A request that is still running is shared, never sent twice.
 - **Animated sprites (extra, off by default):** open `?animated` to use PokeAPI's Black/White animated GIFs. The browser decodes them (`ImageDecoder`) and `pixi.js/gif` plays them; both load only then. The task asks for `front_default` and `back_default`, so those stay the default. A browser without `ImageDecoder` keeps the still sprites (Chrome and Firefox were checked; Safari was not). Under *reduce motion* the GIFs stand still.
 - Textures stay in Pixi's cache between battles; only display objects are destroyed.
-- Spine was skipped: it needs its own runtime and assets, which did not fit the time box.
+- **Spine crit effect (dev server only):** in `npm run dev` and `docker compose up`, a crit also plays a Spine burst behind the defender: two rings and eight rays in the theme's crit colour, 0.5 s long. The battle's GSAP timeline drives it, so ×2, „Пропусни“ and the cleanup apply to it; under *reduce motion* it does not play. `?seed=3` shows one early in the battle. The skeleton, atlas and image are written by `scripts/gen-crit-burst.mjs`, not in the Spine Editor. The runtime, `@esotericsoftware/spine-pixi-v8`, is under the [Spine Runtimes License](https://esotericsoftware.com/spine-runtimes-license): evaluating it is free, but anyone else who uses a product that contains it needs their own Spine licence. So it stays out of every production build (a Vite plugin fails the build if any Spine code gets in), and a reviewer who runs the dev server needs a Spine licence.
 
 ## Docs
 
@@ -88,4 +88,4 @@ Port taken? Set `DEV_PORT` or `WEB_PORT`, e.g. `DEV_PORT=5174 docker compose up`
 
 ## Dev flags
 
-Only in `npm run dev`: `?fail=1` (the first request fails like a dropped connection), `?forceMirror` (left fighter uses its mirrored front sprite). `?seed=N` and `?animated` work in every build (see Decisions).
+Only in `npm run dev`: `?fail=1` (the first request fails like a dropped connection), `?forceMirror` (left fighter uses its mirrored front sprite). The Spine crit effect also runs only there (see Decisions). `?seed=N` and `?animated` work in every build (see Decisions).
