@@ -16,7 +16,8 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 - **After the push of `f0e870d`:** CI by hand 5 of 5 (run 48042500953); Pages run 48042500378 deployed; live demo: `live-check.mjs` (empty stage at idle; `?animated&seed=42` to "Machamp печели!", 4 GIFs 200, 0 errors), `f45-live.mjs` (sprite error after 8.3 s, „Опитай пак“ recovered). PR #3 head `2c5ecb3`: CI 5 of 5 (run 48042156658); the dispositions are posted on the PR.
 - **Dev server pitfall (2026-12-08):** a Vite dev server on 5173 from this tree (not started by Claude) holds Vite's command lock, so a second `vite` here refuses to start. Run the second one with `.local/vite.wt.config.mjs` (own `cacheDir`) and `--bypass-lock`, so the first keeps its pre-bundled deps (checked: 200 afterwards).
 - **PR #3 merged (2026-12-08, owner: "i allow u to merge now"):** merge commit `d876add` on `main`; `task/core` kept at `2c5ecb3`; `git diff task/core origin/main` prints nothing. Check of `main` from a fresh `git clone`: `npm i` left the tree clean, `npm run check` 110 of 110, build clean, no personal paths or agent models in its docs, the status note opens `docs/PLAN.md`; dev server: `main-requirements.mjs` 21 of 21 with 0 console errors, `f45-stall.mjs` (sprite error after 8.1 s, retry recovered).
-- **Next steps:** none planned. `main` is ready to send. PR #2 stays open and is never merged (F44: it now also conflicts with the PR #3 files).
+- **Reviewer handover (2026-12-08, owner: "hand over project for the job interview reviewers"):** cover note for the reviewers in `.local/notes/reviewer-handover.md` (gitignored; English); `main` unchanged at `d876add`. Checks and decisions: "Reviewer handover — 2026-12-08" below. Found F49 (repo About empty), fixed the same day on the owner's "ok for all"; this commit pushed on the same word.
+- **Next steps:** the owner sends the cover note (owner, 2026-12-08: later). PR #2 stays open and is never merged (F44: it now also conflicts with the PR #3 files); the note links the two-dot compare instead.
 - **Only the owner can:** anything that rewrites pushed history (the commit author email and co-author lines on `main` stay as they are).
 - **Probe notes:** scripts and results in `.local/probe/` (gitignored). `f39-info.mjs` and `empty-idle.mjs` force a pair by rewriting the two API requests; `page.evaluate` calls that would return a GSAP object must return nothing (probe pitfall above); in Chrome's mobile emulation `setViewportSize` leaves the page zoomed out, so taps miss afterwards.
 
@@ -467,6 +468,30 @@ Checks ran on a detached worktree of `origin/main` and on a fresh `git clone` fr
 
 **Follow-up (2026-12-08, owner: "proceed with recommendations"):** F45 fixed (`f845282` on `task/core`, `1db7b9a` here); F46 and the `main` part of F38 fixed (`f69e74b`); PR #3 carries both to `main` (CI 5 of 5, merge by the owner). Row 6 now passes: `main-premortem.mjs` S1 on `task/core` ends in `error`, and `f45-stall.mjs` recovers on „Опитай пак“.
 
+## Reviewer handover — 2026-12-08
+
+What the reviewers get: the repo link (`main` = the task as set), the live demo (the `task/extras` build) and a link to the extras as one diff. The cover note is `.local/notes/reviewer-handover.md` (gitignored: personal correspondence).
+
+Checks behind the note (2026-12-08):
+
+| Check | Result |
+|---|---|
+| Fresh `git clone --branch main` from GitHub (`d876add`): `npm i`, `git status`, `npm run check`, `npm run build` | 52 packages, tree clean, 110 of 110 tests in 7 files, build clean |
+| Same for `task/extras` (`a08e64d`) | tree clean, 162 of 162 tests in 10 files, build clean |
+| Live demo, `.local/probe/live-check.mjs` | idle: hint shown, 0 errors; `?animated&seed=42`: to „Machamp печели!“, 4 GIFs 200, 0 errors |
+| GitHub compare `main..task/extras` (two dots), headless Chrome (`.local/probe/gh-compare.mjs`) | "46 changed files, 2,368 additions and 191 deletions", the same as local `git diff origin/main origin/task/extras`; three dots and PR #2 show 48 files (the cherry-picked fixes, merge base `51a8143`), and PR #2 is marked conflicting (F44) |
+| `git grep` on `main` for agent names, model names, `/home/`, `/mnt/`, the token note | 0 hits; `task/extras` keeps them in this file (F38 decision) |
+| CI on `main`'s tree | PR #3 run 48042156658, 5 of 5 (Node on Windows, macOS, Linux, Node 22.12, Docker) |
+
+Working decisions (2026-12-08):
+
+- **The handover is a cover note, not a repo file.** `main` was checked from a fresh clone and through the delivery premortem; a "For reviewers" README section would need another PR, CI run and merge for text the README already holds (run, structure, requirement table). Reverse: add the section through a PR to `main`.
+- **The note links `compare/main..task/extras`, not PR #2.** The two-dot view shows only the extras; PR #2 shows 48 files and a conflict.
+- **English**, like the README and the docs. Reverse: translate the note into Bulgarian, the language of the task.
+- **No statement on tooling in the note body.** `main`'s history carries Co-Authored-By lines and `task/extras` names the agent models; whether the note says so up front is the owner's call. An optional sentence sits under the note.
+- **No time spent stated:** not recorded anywhere in the project.
+- **Spine stays out (owner asked why, 2026-12-08).** Facts checked on esotericsoftware.com that day: the runtime is `@esotericsoftware/spine-pixi-v8` (~4.2, needs PixiJS ≥ 8.16, so it would fit); it loads a skeleton (`.skel` or `.json`), an `.atlas` and its `.png` pages, which only the Spine Editor makes; "Purchasing Spine enables saving projects and exporting animation data", so the free trial cannot export (Essential is $69); the Spine Runtimes License asks that each user hold an editor licence unless the integrator has one, and evaluation is outside that. PokeAPI's sprites are single images, so Spine could only add a separate crit effect, not animate the Pokémon. The crit already has a stronger effect (scene shake, or a flash under reduce motion). Reverse: the owner buys an editor licence (or supplies an exported effect), then about 2–3 h for the effect, its loading and cleanup in `BattleScene.destroy`, and the checks (estimate).
+
 ## Findings register
 
 | id | date | finding | status |
@@ -519,3 +544,4 @@ Checks ran on a detached worktree of `origin/main` and on a fresh `git clone` fr
 | F46 | 2026-12-08 | Delivery premortem of `main`: `main`'s `docs/PLAN.md` is the `task/core` snapshot, and the README links it. Its handover says `main` holds only the plan documents, the repo stays private and PR #1 is not merged, and its register stops at F33 with F33 still waiting for CI | fixed 2026-12-08: `f69e74b` (`task/core`, PR #3): status note instead of the handover, F33 closed, F45 and F46 recorded, pointer to F34–F44; on `main` with PR #3 (`d876add`) |
 | F47 | 2026-12-08 | PR #3 review: a timed-out sprite request is not cancelled (Pixi's loader takes no abort signal), so each stall and retry leaves one request open until the browser gives up; over HTTP/1.1, with six connections per host, repeated stalls could fill the pool | accepted 2026-12-08: the sprite host (`raw.githubusercontent.com`) answers over HTTP/2, one multiplexed connection (`curl -w '%{http_version}'` prints 2); cancelling needs a custom texture loader (`fetch` with a signal, then a texture from the bitmap), too large a change before delivery. Reverse: write that loader |
 | F48 | 2026-12-08 | PR #3 review, six nits: the cache cleanup behind „Опитай пак“ after a sprite timeout had no test and deleted by the raw URL while Pixi keys by `path.toAbsolute`; the late-rejection test checked nothing; `EXTRAS.md` E3 dropped `TVAI_OUT` (takes would land in the tool's `out/`) and pointed `main` readers to F10 for a login step that row no longer gives there; the `main` status note named "a second pull request" | fixed 2026-12-08: `34b510a`, `2c5ecb3` (`task/core`, PR #3); `df25819` and the notes commit (`task/extras`). `loadWithDeadline`, `pixiForgetter`, 4 new tests, each red when its part is broken; on `main` with PR #3 (`d876add`) |
+| F49 | 2026-12-08 | Reviewer handover: the GitHub repo's About had no description and no website, so the repo page showed the live demo only inside the README | fixed 2026-12-08 (owner: "ok for all"): `gh repo edit` set the website to the live demo and the description to "Pokémon Battle test task: PixiJS v8 + GSAP, TypeScript, Vite"; `gh repo view` shows both |
