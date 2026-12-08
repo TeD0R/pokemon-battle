@@ -1,0 +1,454 @@
+{
+  "skeleton": {
+    "spine": "4.3.13",
+    "x": -125,
+    "y": -125,
+    "width": 250,
+    "height": 250,
+    "images": "./"
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "ring",
+      "parent": "root"
+    },
+    {
+      "name": "echo",
+      "parent": "root"
+    },
+    {
+      "name": "rays",
+      "parent": "root"
+    },
+    {
+      "name": "ray0",
+      "parent": "rays",
+      "rotation": 22.5
+    },
+    {
+      "name": "ray1",
+      "parent": "rays",
+      "rotation": 67.5
+    },
+    {
+      "name": "ray2",
+      "parent": "rays",
+      "rotation": 112.5
+    },
+    {
+      "name": "ray3",
+      "parent": "rays",
+      "rotation": 157.5
+    },
+    {
+      "name": "ray4",
+      "parent": "rays",
+      "rotation": 202.5
+    },
+    {
+      "name": "ray5",
+      "parent": "rays",
+      "rotation": 247.5
+    },
+    {
+      "name": "ray6",
+      "parent": "rays",
+      "rotation": 292.5
+    },
+    {
+      "name": "ray7",
+      "parent": "rays",
+      "rotation": 337.5
+    }
+  ],
+  "slots": [
+    {
+      "name": "echo",
+      "bone": "echo",
+      "attachment": "ring",
+      "color": "ffffff00"
+    },
+    {
+      "name": "ring",
+      "bone": "ring",
+      "attachment": "ring"
+    },
+    {
+      "name": "ray0",
+      "bone": "ray0",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray1",
+      "bone": "ray1",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray2",
+      "bone": "ray2",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray3",
+      "bone": "ray3",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray4",
+      "bone": "ray4",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray5",
+      "bone": "ray5",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray6",
+      "bone": "ray6",
+      "attachment": "ray"
+    },
+    {
+      "name": "ray7",
+      "bone": "ray7",
+      "attachment": "ray"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "echo": {
+          "ring": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        "ring": {
+          "ring": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        "ray0": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray1": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray2": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray3": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray4": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray5": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray6": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        },
+        "ray7": {
+          "ray": {
+            "x": 100,
+            "width": 128,
+            "height": 32
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "burst": {
+      "bones": {
+        "ring": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.45,
+              "y": 0.45,
+              "curve": [
+                0.08,
+                0.99,
+                0.18,
+                1.35,
+                0.08,
+                0.99,
+                0.18,
+                1.35
+              ]
+            },
+            {
+              "time": 0.4,
+              "x": 1.35,
+              "y": 1.35
+            }
+          ]
+        },
+        "echo": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.3,
+              "y": 0.3
+            },
+            {
+              "time": 0.1,
+              "x": 0.3,
+              "y": 0.3,
+              "curve": [
+                0.18,
+                0.78,
+                0.28,
+                1.1,
+                0.18,
+                0.78,
+                0.28,
+                1.1
+              ]
+            },
+            {
+              "time": 0.5,
+              "x": 1.1,
+              "y": 1.1
+            }
+          ]
+        },
+        "rays": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.35,
+              "y": 0.35,
+              "curve": [
+                0.07,
+                0.59,
+                0.158,
+                0.75,
+                0.07,
+                0.59,
+                0.158,
+                0.75
+              ]
+            },
+            {
+              "time": 0.35,
+              "x": 0.75,
+              "y": 0.75
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.45,
+              "value": 12
+            }
+          ]
+        }
+      },
+      "slots": {
+        "ring": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.4,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "echo": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffff00"
+            },
+            {
+              "time": 0.1,
+              "color": "ffffffcc"
+            },
+            {
+              "time": 0.25,
+              "color": "ffffffcc"
+            },
+            {
+              "time": 0.5,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray0": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray1": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray2": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray3": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray4": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray5": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray6": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        },
+        "ray7": {
+          "rgba": [
+            {
+              "time": 0,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.15,
+              "color": "ffffffff"
+            },
+            {
+              "time": 0.38,
+              "color": "ffffff00"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

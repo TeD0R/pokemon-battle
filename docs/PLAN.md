@@ -7,6 +7,7 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 This is the core task as merged into `main`: the plan, the decisions and the dated record of the checks behind them. The optional extras, their notes and the findings register from F34 on continue on the [`task/extras`](https://github.com/TeD0R/pokemon-battle/tree/task/extras) branch, which is never merged; its live demo is linked from the README.
 
 - **Branches:** `main` holds the task as set, merged from `task/core` (PR #1, then PR #3 for F45 to F48 below), which has since been deleted; `task/extras` adds the extras on top of `main`, and PR #2 shows them as one diff (never merged).
+- **`task/spine` (2026-12-08):** adds the Spine crit effect for the dev server only ("Spine crit effect" below); it is meant for `main` after review. F49 to F51 are on `task/extras`, so its rows here start at F52.
 - **Delivery premortem (2026-12-08):** 22 failure stories for `main`, each closed by a browser probe, a mutation run, CI on the identical tree or a cited read; the table is on `task/extras` ("Delivery premortem — `main`, 2026-12-08"). It found F45 and F46, both fixed here.
 
 ## Stack (checked 2026-12-06 with a throwaway prototype)
@@ -85,7 +86,7 @@ tests/
    - ×2: `gsap.globalTimeline.timeScale(2)` set **only from the button handler**, never in the same tick as creating a tween or delayedCall (see F2).
    - "Пропусни": skip flag + `progress(1)` on the running timeline (not `kill`, not a huge timeScale), then HP bars jump to final values and a short faint plays.
    - Type effectiveness: attacker's best type vs defender's types (dual types multiply), using the checked-in chart. Shown as "Super effective!" / "Not very effective…" text.
-   - Spine skipped (extra runtime + assets, not worth it in 3–4 h).
+   - Spine skipped (extra runtime + assets, not worth it in 3–4 h). Added later for the dev server only: see "Spine crit effect" below.
 9. **README** — `npm i` / `npm run dev` / `npm test`, Node ≥ 22.12, 3–5 sentences on structure, Decisions. Run the browser probes (cleanup counts, ×2 timing, `ariaSnapshot`) and screenshots: 1280 × 720 and 390 × 844, light and dark, states idle / loading / mid-battle / crit / HP < 5 % / winner / error, plus browser zoom 200 %. Run `apple-hig` again. Squash.
 
 ## Decisions (working, 2026-12-06)
@@ -268,6 +269,53 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 | Done state, then resize 1280 → 640 and a light → dark switch | line follows (bottom edge, x 175–464), still no intersection |
 | Console | 0 errors except Chrome's GL "ReadPixels" warnings from screenshots |
 
+## Spine crit effect — 2026-12-08 (dev server only)
+
+The task's last bonus, „Spine ефект при критичен удар“. Owner decision (2026-12-08): add it to `main` for local testing and review only, without buying the Spine Editor.
+
+**Licence facts** (read on esotericsoftware.com and in the spine-runtimes README, 2026-12-08). Building the runtime in and evaluating it costs nothing. Anyone else who uses a product that contains it needs their own Spine licence, unless the integrator holds one. The free trial cannot save or export, so it cannot make the skeleton files. So:
+
+- The skeleton is written by hand. `scripts/gen-crit-burst.mjs` writes the skeleton JSON, the atlas and the PNG; no editor is involved. The JSON follows the 4.3 parser (`SkeletonJson.js` in `@esotericsoftware/spine-core` 4.3.13). The public JSON-format page still describes 3.8.
+- The runtime loads only in the dev server (`npm run dev`, `docker compose up`), through a dynamic import under `import.meta.env.DEV`. A production build (`npm run build`, the Docker `prod` profile, a Pages deploy if `main` is ever merged into `task/extras`) has no Spine code or assets. A Vite plugin fails the build if any Spine module or asset ends up in the output.
+- Reviewers who run the dev server use the runtime. Under the licence they need their own Spine licence. The README says so.
+
+**Plan:**
+
+1. Pin `@esotericsoftware/spine-pixi-v8` 4.3.13, the current release; it needs `pixi.js` ≥ 8.16, and `main` has 8.23.0.
+2. Write the generator and its three outputs in `src/view/spine/`: two rings and eight rays, white, tinted at runtime with the theme's crit colour.
+3. Write `src/view/spine/critBurst.ts`. It parses the atlas and the skeleton and returns a `CritEffect` that adds the burst to a turn's timeline. GSAP drives the animation (`autoUpdate: false`, `spine.update(dt)` from a tween), so ×2, „Пропусни“ and `BattleScene.destroy` apply to it like to every other tween.
+4. Wire it in. `main.ts` imports the module before `app.init()`, because the runtime registers its render pipe on import. The effect passes from `ControllerDeps` to `BattleScene` and on to `FxContext`. It draws in a new layer behind both fighters, so it never covers the damage number or the words.
+5. Under *reduce motion*, show no burst; the existing flash stays.
+6. Checks: a unit test that the hand-written skeleton parses and has the expected animation, length and slots; a guard test that only `main.ts` imports the Spine module, as a dynamic import under `import.meta.env.DEV`; `npm run build` passes the leak check, which goes red when the guard is removed; a browser check with a seed that crits early, at 1280 × 800 and 390 × 844, light and dark, *reduce motion*, ×2, „Пропусни“, and the cleanup counts after three battles.
+
+**Working decisions** (2026-12-08; each says what would reverse it):
+
+- **Dev server only**, through `import.meta.env.DEV`: the owner asked for local testing and review only. Reverse: if the owner or the company that set the task holds a Spine licence that covers the people who run it, drop the guard in `main.ts`, the `dev-only-spine` plugin and the guard test.
+- **Skeleton written by a script**, not taken from Spine's example exports. Those exports are offered "to evaluate the Spine Runtimes", and the repo is public. Reverse: an exported effect from a licensed editor replaces the three files.
+- **Runtime 4.3.13** (the current `latest`), not 4.2: the JSON is written for the 4.3 parser. In 4.3, rotate keys use `value`, and a bezier takes four numbers per value in time and value units.
+- **The burst comes in addition to the shake.** It draws behind both fighters (a new `fxBehind` layer), so the damage number and the words stay on top. Under *reduce motion* there is no burst, and the flash stays.
+- **GSAP drives the Spine clock** (`autoUpdate: false`): ×2, „Пропусни“ and `killAll` need no Spine-specific code.
+- **The module loads before `app.init()`**, because importing the runtime registers its render pipe (`extensions.add(SpinePipe)` in `SpinePipe.js`), and that has to happen before the renderer is created. Loading it after init was not tried.
+- **Smaller than the first try** (F52): the rays end 123 world px from the centre, and the rings stop at radius 70 (ring) and 57 (echo).
+
+**Results** (`.local/probe/spine-crit.mjs`, results in `spine-crit-*.json`; headless Chrome against the worktree's dev server on port 5182; screenshots `~/.cache/screenshots/pokemon/spine-crit-*.png`):
+
+| Check | Result |
+|---|---|
+| `npm run check` | `tsc` clean; 114 of 114 tests (3 new in `tests/critBurst.test.ts`, 1 new guard) |
+| `npm run build` | built; the leak check passes; `grep` of `dist/` for `esotericsoftware`, `Spine Runtimes`, `crit-burst`, `SkeletonJson`: 0 files |
+| Mutation: `main.ts` imports the module without the `import.meta.env.DEV` guard | `vite build` fails with the plugin's message (every Spine module listed); guard test 1 of 4 fails |
+| Seeds 1–6 at ×2 | 5 seeds have a crit; bursts equal crits in 5 of 5 |
+| Mid-burst screenshots (t ≈ 0.18–0.21 s), `?seed=3` (Charizard against Koffing) | 1280 × 800 and 390 × 844 @3x, light and dark: 4 shots. The burst sits behind Koffing in the crit colour of each theme and stays on screen; the number and the words are on top. After F52, two ray tips still pass behind the defender's "HP x / y" line at the peak |
+| *Reduce motion* | 1 crit announced, 0 bursts |
+| ×2 | burst on screen 499 ms at ×1, 249 ms at ×2 |
+| „Пропусни“ mid-burst | 0 bursts left right after the press; the battle ends in `done` |
+| Cleanup, 3 battles in one page | 20 world nodes and 0 tweens after each; 3 bursts created, 3 destroyed |
+| `ariaSnapshot` mid-burst | `h1`, the live line ("…, критичен удар. …"), the 3 buttons; the effect is canvas only |
+| 200 % text | n/a: no layout change |
+| Console | 0 errors; the only warnings are Chrome's GL "ReadPixels" warnings, as before |
+| Not run | the Docker dev server (`docker compose up`) with the new lockfile; Safari; CI (needs a push) |
+
 ## Findings register
 
 Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in the register on `task/extras`. F45 and F46 came from the delivery premortem of `main` (2026-12-08), F47 and F48 from the review of PR #3.
@@ -311,3 +359,5 @@ Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in th
 | F46 | 2026-12-08 | Delivery premortem of `main`: `docs/PLAN.md` on `main` carried the session handover, which said `main` holds only the plan documents, the repo stays private and PR #1 is not merged; the register stopped at F33 with F33 still waiting for CI | fixed 2026-12-08: the handover is replaced by "Status (2026-12-08)" (the live handover stays on `task/extras`); F33 closed; pointer to F34–F44 |
 | F47 | 2026-12-08 | PR #3 review: a timed-out sprite request is not cancelled (Pixi's loader takes no abort signal), so each stall and retry leaves one request open until the browser gives up; over HTTP/1.1, with six connections per host, repeated stalls could fill the pool | accepted 2026-12-08: the sprite host (`raw.githubusercontent.com`) answers over HTTP/2, one multiplexed connection (`curl -w '%{http_version}'` prints 2); cancelling needs a custom texture loader (`fetch` with a signal, then a texture from the bitmap), too large a change before delivery. Reverse: write that loader |
 | F48 | 2026-12-08 | PR #3 review, six nits: the cache cleanup behind „Опитай пак“ after a sprite timeout had no test and deleted by the raw URL while Pixi keys by `path.toAbsolute`; the late-rejection test checked nothing; `EXTRAS.md` E3 dropped `TVAI_OUT` (takes would land in the tool's `out/`) and pointed to F10 for a login step that row no longer gives; this status note named "a second pull request" | fixed 2026-12-08: `34b510a` (`loadWithDeadline`, `pixiForgetter`, 4 new tests; each goes red when its part is broken) and the commit with this row (docs) |
+| F52 | 2026-12-08 | Spine burst, first size: on a 390 px phone the rays ran off the left edge and crossed the defender's name and HP line | fixed 2026-12-08: smaller rings, rays end at 123 world px and fade by 0.38 s; screenshots retaken. Accepted: at the peak (about 0.2 s) two ray tips still pass behind the "HP x / y" line of a small sprite; the text stays on top. Reverse: mask the burst below the info block |
+| F53 | 2026-12-08 | Spine licence for reviewers: anyone who runs the dev server uses the Spine runtime, and the licence asks them to hold a Spine licence. Nobody has asked the company that set the task whether its licence covers its reviewers | open: owner to ask the company (only the owner can) |

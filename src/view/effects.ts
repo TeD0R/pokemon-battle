@@ -3,14 +3,30 @@
 import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TurnEvent } from '../battle/types';
-import type { WorldLayout } from './layout';
+import { LANDSCAPE, type WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
 import { FONT, worldTextResolution } from './fonts';
 
+/** Where a crit effect draws: its layer, the defender's centre, the world scale and the crit colour. */
+export interface CritSpot {
+  layer: Container;
+  x: number;
+  y: number;
+  scale: number;
+  color: number;
+}
+
+/** An extra effect on a crit (the Spine burst in the dev server): it adds its tweens to `tl` at `at`. */
+export type CritEffect = (tl: gsap.core.Timeline, spot: CritSpot, at: gsap.Position) => void;
+
 export interface FxContext {
   /** Layer for floating numbers, words and the flash. */
   fx: Container;
+  /** Layer behind both fighters, for the crit effect. */
+  fxBehind: Container;
+  /** Loaded only in the dev server (Spine licence, see README). */
+  critEffect?: CritEffect;
   /** Shaken on a crit; at rest its offset is 0. */
   shakeTarget: Container;
   layout: WorldLayout;
@@ -75,7 +91,8 @@ function effectivenessWord(mult: number): string | null {
  * One attack: the attacker jumps toward the defender and back; at the impact the
  * defender blinks and recoils, its HP bar shrinks and the damage floats up.
  * A crit shows a bigger coloured number plus the word, and shakes the scene
- * (a short flash instead under reduced motion).
+ * (a short flash instead under reduced motion). In the dev server a Spine burst
+ * also plays behind the defender, except under reduced motion.
  */
 export function turnTimeline(
   attacker: PokemonView,
@@ -153,6 +170,14 @@ export function turnTimeline(
         },
         'hit',
       );
+      const spot = {
+        layer: ctx.fxBehind,
+        x: defender.x,
+        y: defender.y,
+        scale: ctx.layout.spriteScale / LANDSCAPE.spriteScale,
+        color: ctx.theme.crit,
+      };
+      ctx.critEffect?.(tl, spot, 'hit');
     }
   }
 

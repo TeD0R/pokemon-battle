@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, extname } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 
 const ROOT = resolve(__dirname, '..');
 const SRC = join(ROOT, 'src');
@@ -18,6 +18,12 @@ function walk(dir: string): string[] {
   return out;
 }
 
+const SPINE_DIR = join(SRC, 'view', 'spine');
+/** Any import of the Spine runtime or of the module that wraps it. */
+const SPINE_IMPORT = /['"](?:@esotericsoftware\/[^'"]*|[^'"]*\/spine\/critBurst(?:\.ts)?)['"]/;
+/** The one allowed form: a dynamic import that only the dev server evaluates. */
+const DEV_ONLY_SPINE = /import\.meta\.env\.DEV\s*\?\s*await import\(\s*['"]\.\/view\/spine\/critBurst['"]\s*\)/;
+
 const FORBIDDEN_IMPORT = /\b(?:from|import|require)\s*\(?\s*['"](?:pixi\.js|gsap)(?:\/[^'"]*)?['"]/;
 const TIMER = /\bset(Timeout|Interval)\s*\(/;
 
@@ -32,6 +38,16 @@ describe('guards', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('Spine loads only in the dev server: main.ts alone imports it, dynamically, under import.meta.env.DEV', () => {
+    const outside = walk(SRC).filter((f) => !f.startsWith(SPINE_DIR + sep));
+    const importers = outside.filter((f) => SPINE_IMPORT.test(readFileSync(f, 'utf8')));
+    expect(importers.map((f) => relative(ROOT, f).split(sep).join('/'))).toEqual(['src/main.ts']);
+    const main = readFileSync(join(SRC, 'main.ts'), 'utf8');
+    const spineLines = main.split('\n').filter((l) => SPINE_IMPORT.test(l));
+    expect(spineLines).toHaveLength(1);
+    expect(spineLines[0]).toMatch(DEV_ONLY_SPINE);
+  });
+
   it('guard regexes catch what they should (self-check)', () => {
     expect(FORBIDDEN_IMPORT.test(`import { Application } from 'pixi.js';`)).toBe(true);
     expect(FORBIDDEN_IMPORT.test(`import gsap from "gsap";`)).toBe(true);
@@ -41,5 +57,10 @@ describe('guards', () => {
     expect(TIMER.test('setTimeout(() => {}, 10)')).toBe(true);
     expect(TIMER.test('window.setInterval (fn, 5)')).toBe(true);
     expect(TIMER.test('const setTimeoutSafe = 1;')).toBe(false);
+    expect(SPINE_IMPORT.test(`import { Spine } from '@esotericsoftware/spine-pixi-v8';`)).toBe(true);
+    expect(SPINE_IMPORT.test(`import { loadCritBurst } from './view/spine/critBurst';`)).toBe(true);
+    expect(SPINE_IMPORT.test(`import type { CritEffect } from './view/effects';`)).toBe(false);
+    expect(DEV_ONLY_SPINE.test(`const s = import.meta.env.DEV ? await import('./view/spine/critBurst') : null;`)).toBe(true);
+    expect(DEV_ONLY_SPINE.test(`const s = await import('./view/spine/critBurst');`)).toBe(false);
   });
 });
