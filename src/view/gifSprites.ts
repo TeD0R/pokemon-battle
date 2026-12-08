@@ -6,6 +6,7 @@
 // only a patch per frame (Machamp's legs disappear).
 import { Assets, CanvasSource, Texture } from 'pixi.js';
 import type { GifSource, GifSprite } from 'pixi.js/gif';
+import { withTimeout } from '../app/deadline';
 
 /** What a sprite URL loads as: a texture, or a GIF when `?animated` is on. */
 export type SpriteArt = Texture | GifSource;
@@ -14,6 +15,11 @@ type GifModule = typeof import('pixi.js/gif');
 let gifModule: GifModule | null = null;
 /** Decoded GIFs by URL; a failed decode is dropped, so a retry decodes again. */
 const gifs = new Map<string, Promise<GifSource>>();
+/** GIFs whose decode has finished; the others are dropped after a sprite timeout. */
+const decodedGifs = new Set<string>();
+
+/** Sprites get the same deadline as each PokeAPI request. */
+const SPRITE_TIMEOUT_MS = 8000;
 
 /**
  * Loads the GIF player. False when the browser cannot decode GIF frames itself (no
@@ -32,8 +38,26 @@ export function gifSprite(source: GifSource, playing: boolean): GifSprite {
   return new gifModule.GifSprite({ source, autoPlay: playing, loop: true });
 }
 
-/** `Assets.load` for still sprites; `.gif` URLs are decoded here (only after `enableGifSprites`). */
+/**
+ * `Assets.load` for still sprites; `.gif` URLs are decoded here (only after `enableGifSprites`).
+ * With a deadline (F45): a stalled request ends in the sprite error and „Опитай пак“ instead
+ * of an endless loader.
+ */
 export async function loadSpriteArt(urls: string[]): Promise<Record<string, SpriteArt>> {
+  try {
+    return await withTimeout(loadAll(urls), SPRITE_TIMEOUT_MS);
+  } catch (err) {
+    // A timed-out request is still pending in Pixi's loader (or in `gifs`), which would hand
+    // the same stalled promise to „Опитай пак“; forget it, so the retry sends a fresh request.
+    for (const url of urls) {
+      if (!Assets.cache.has(url)) delete Assets.loader.promiseCache[url];
+      if (!decodedGifs.has(url)) gifs.delete(url);
+    }
+    throw err;
+  }
+}
+
+async function loadAll(urls: string[]): Promise<Record<string, SpriteArt>> {
   const isGif = (u: string) => gifModule !== null && /\.gif$/i.test(u);
   const stills = urls.filter((u) => !isGif(u));
   const [textures, animated] = await Promise.all([
@@ -48,7 +72,16 @@ function loadGif(url: string): Promise<GifSource> {
   if (!pending) {
     pending = decodeGif(url);
     gifs.set(url, pending);
-    pending.catch(() => gifs.delete(url));
+    const own = pending;
+    // Identity checks: a decode that was dropped after a timeout must not touch its successor.
+    own.then(
+      () => {
+        if (gifs.get(url) === own) decodedGifs.add(url);
+      },
+      () => {
+        if (gifs.get(url) === own) gifs.delete(url);
+      },
+    );
   }
   return pending;
 }
