@@ -2,11 +2,14 @@
 // play(). Pauses are timeline offsets, never setTimeout.
 import { gsap } from 'gsap';
 import { Container, Graphics, Text } from 'pixi.js';
-import type { TurnEvent } from '../battle/types';
+import { effectSound, type SfxId } from '../audio/sounds';
+import type { Side, TurnEvent } from '../battle/types';
 import { LANDSCAPE, type WorldLayout } from './layout';
 import type { PokemonView } from './PokemonView';
 import type { Theme } from './theme';
 import { FONT, worldTextResolution } from './fonts';
+import { HIT_STOP, shakeAmplitude, shakeKeyframes } from './feel';
+import { SPARKS_CRIT, SPARKS_HIT, type ParticlePool } from './particles';
 
 /** Where a crit effect draws: its layer, the defender's centre, the world scale and the crit colour. */
 export interface CritSpot {
@@ -27,17 +30,30 @@ export interface FxContext {
   fxBehind: Container;
   /** Loaded only in the dev server (Spine licence, see README). */
   critEffect?: CritEffect;
-  /** Shaken on a crit; at rest its offset is 0. */
+  /** Pooled sparks for the hit burst (under the numbers). */
+  particles: ParticlePool;
+  /** Shaken on every hit (harder on a crit): the camera, so the arena shakes too. At rest its offset is 0. */
   shakeTarget: Container;
   layout: WorldLayout;
   theme: Theme;
   reducedMotion: boolean;
+  /**
+   * Plays a sound effect. Called from `.call()` on the timelines, so sounds land on the
+   * frame they belong to and follow ×2; "Пропусни" silences the calls it jumps over.
+   */
+  sound: (id: SfxId, rate?: number) => void;
+  /** Plays a fighter's cry (X7), with the same rules as `sound`. */
+  cry: (side: Side, rate?: number) => void;
 }
 
-/** Both fighters slide in from their own side, then their name and HP fade in. */
-export function enterTimeline(left: PokemonView, right: PokemonView, layout: WorldLayout): gsap.core.Timeline {
+/** Both fighters slide in from their own side and cry as they land; then their name and HP fade in. */
+export function enterTimeline(left: PokemonView, right: PokemonView, ctx: FxContext): gsap.core.Timeline {
+  const layout = ctx.layout;
   const tl = gsap.timeline();
-  tl.from(left, { x: -160, duration: 0.8, ease: 'power3.out' }, 0)
+  tl.call(() => ctx.sound('enter'), undefined, 0)
+    .call(() => ctx.cry('left'), undefined, 0.2)
+    .call(() => ctx.cry('right'), undefined, 0.7)
+    .from(left, { x: -160, duration: 0.8, ease: 'power3.out' }, 0)
     .from(right, { x: layout.width + 160, duration: 0.8, ease: 'power3.out' }, 0.1)
     .from([left.info, right.info], { alpha: 0, duration: 0.3 }, 0.75)
     .set({}, {}, '+=0.25');
@@ -87,18 +103,31 @@ function effectivenessWord(mult: number): string | null {
   return null;
 }
 
+/** Per-hit inputs the scene knows and the views do not. */
+export interface HitFeel {
+  /** Damage as a share of the defender's max HP (see `hitShare`). */
+  share: number;
+  /** Spark colour: the attacker's first type. */
+  color: number;
+  /** Playback rate for this turn's sounds (see `variedRate`). */
+  rate: number;
+}
+
 /**
- * One attack: the attacker jumps toward the defender and back; at the impact the
- * defender blinks and recoils, its HP bar shrinks and the damage floats up.
- * A crit shows a bigger coloured number plus the word, and shakes the scene
- * (a short flash instead under reduced motion). In the dev server a Spine burst
- * also plays behind the defender, except under reduced motion.
+ * One attack: the attacker jumps toward the defender; both hold for a moment at contact
+ * (hit-stop); then the attacker springs back, the defender blinks and recoils, sparks in
+ * the attacker's type colour burst, the scene shakes with the damage, its HP bar shrinks
+ * and the damage floats up. A crit shows a bigger coloured number plus the word and
+ * shakes harder; in the dev server a Spine burst also plays behind the defender.
+ * Reduced motion: no hit-stop, no shake, no Spine burst, a soft flash instead of sparks
+ * (and a screen flash on a crit).
  */
 export function turnTimeline(
   attacker: PokemonView,
   defender: PokemonView,
   turn: TurnEvent,
   ctx: FxContext,
+  feel: HitFeel,
 ): gsap.core.Timeline {
   const tl = gsap.timeline();
   const dx = defender.x - attacker.x;
@@ -108,22 +137,41 @@ export function turnTimeline(
   const ty = dy * reach;
   const away = Math.sign(dx) || 1;
 
-  // Wind-up, jump (arc via the y split), impact, return.
+  // Wind-up, jump (arc via the y split), impact, return. The whoosh starts with the wind-up
+  // so its peak (≈ 0.35 s in) meets the contact; the impact sound lands on contact, before
+  // the hold; the effectiveness sound comes with its word.
+  tl.call(() => ctx.sound('attack', feel.rate), undefined, 0);
   tl.to(attacker.sprite, { x: -tx * 0.08, y: -ty * 0.08, duration: 0.12, ease: 'power1.out' }, 0)
     .to(attacker.sprite, { x: tx, duration: 0.26, ease: 'power1.in' }, 0.12)
     .to(attacker.sprite, { y: ty / 2 - 40, duration: 0.13, ease: 'power1.out' }, 0.12)
     .to(attacker.sprite, { y: ty, duration: 0.13, ease: 'power1.in' }, 0.25)
-    .addLabel('hit', 0.38)
-    .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit');
+    // The shadow stays on the ground under the sprite: it follows the wind-up and the jump
+    // without the arc, and shrinks and fades while the sprite is in the air (X5).
+    .to(attacker.shadow, { x: -tx * 0.08, y: attacker.groundY - ty * 0.08, duration: 0.12, ease: 'power1.out' }, 0)
+    .to(attacker.shadow, { x: tx, y: attacker.groundY + ty, duration: 0.26, ease: 'power1.in' }, 0.12)
+    .to(attacker.shadow.scale, { x: 0.7, y: 0.7, duration: 0.13, ease: 'power1.out', yoyo: true, repeat: 1 }, 0.12)
+    .to(attacker.shadow, { alpha: 0.55, duration: 0.13, ease: 'power1.out', yoyo: true, repeat: 1 }, 0.12)
+    .addLabel('contact', 0.38)
+    // Everything below reacts after the hold, so the contact frame reads.
+    .addLabel('hit', 0.38 + (ctx.reducedMotion ? 0 : HIT_STOP))
+    .call(() => ctx.sound(turn.crit ? 'crit' : 'hit', feel.rate), undefined, 'contact')
+    .to(attacker.sprite, { x: 0, y: 0, duration: 0.3, ease: 'power2.out' }, 'hit')
+    .to(attacker.shadow, { x: 0, y: attacker.groundY, duration: 0.3, ease: 'power2.out' }, 'hit');
 
   // Defender: blink (6 half-cycles end back at alpha 1) and a small recoil.
   tl.to(defender.sprite, { alpha: 0.15, duration: 0.06, repeat: 5, yoyo: true, ease: 'none' }, 'hit').to(
-    defender.sprite,
+    [defender.sprite, defender.shadow],
     { x: away * 14, duration: 0.08, repeat: 1, yoyo: true, ease: 'power1.out' },
     'hit',
   );
 
   tl.add(defender.hpBar.tweenTo(turn.hpAfter, 0.5), 'hit');
+
+  // Sparks at the defender's near side, at its body centre.
+  const impactX = defender.x - away * 30;
+  const impactY = defender.y;
+  if (ctx.reducedMotion) ctx.particles.flash(tl, 'hit', impactX, impactY, feel.color);
+  else ctx.particles.burst(tl, 'hit', impactX, impactY, feel.color, turn.crit ? SPARKS_CRIT : SPARKS_HIT, away);
 
   // The number appears at the defender's head ("над него") and floats up,
   // under its name and HP bar; the words go below it.
@@ -147,29 +195,21 @@ export function turnTimeline(
   if (word) {
     floatUp(tl, floatingText(ctx, word, 18, ctx.theme.text, defender.x, wordY), 'hit');
   }
+  const wordSound = effectSound(turn.mult);
+  if (wordSound) tl.call(() => ctx.sound(wordSound), undefined, 'hit+=0.12');
 
-  if (turn.crit) {
-    if (ctx.reducedMotion) {
+  if (ctx.reducedMotion) {
+    if (turn.crit) {
       const flash = new Graphics().rect(0, 0, ctx.layout.width, ctx.layout.height).fill(ctx.theme.crit);
       flash.alpha = 0;
       ctx.fx.addChild(flash);
       tl.to(flash, { alpha: 0.3, duration: 0.08, repeat: 1, yoyo: true, onComplete: () => flash.destroy() }, 'hit');
-    } else {
-      const s = ctx.shakeTarget;
-      tl.to(
-        s,
-        {
-          keyframes: [
-            { x: 14, y: -6, duration: 0.05 },
-            { x: -12, y: 5, duration: 0.05 },
-            { x: 9, y: -4, duration: 0.05 },
-            { x: -6, y: 3, duration: 0.05 },
-            { x: 3, y: -1, duration: 0.05 },
-            { x: 0, y: 0, duration: 0.05 },
-          ],
-        },
-        'hit',
-      );
+    }
+  } else {
+    // Every hit shakes with its share of the defender's max HP; a crit shakes harder and longer.
+    const amp = shakeAmplitude(feel.share, turn.crit);
+    tl.to(ctx.shakeTarget, { keyframes: shakeKeyframes(amp, turn.crit) }, 'hit');
+    if (turn.crit) {
       const spot = {
         layer: ctx.fxBehind,
         x: defender.x,
@@ -186,12 +226,13 @@ export function turnTimeline(
   return tl;
 }
 
-/** The loser drops and fades away. */
-export function faintTimeline(loser: PokemonView): gsap.core.Timeline {
+/** The loser gives a lower cry, then drops and fades away. */
+export function faintTimeline(loser: PokemonView, side: Side, ctx: FxContext): gsap.core.Timeline {
   const tl = gsap.timeline();
-  tl.to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
+  tl.call(() => ctx.cry(side, 0.85), undefined, 0)
+    .call(() => ctx.sound('faint'), undefined, 0.2).to(loser.sprite, { y: '+=70', alpha: 0, duration: 0.7, ease: 'power2.in' }, 0.2)
+    .to(loser.shadow, { alpha: 0, duration: 0.5, ease: 'power2.in' }, 0.2)
     .to(loser.info, { alpha: 0, duration: 0.4 }, 0.35)
-    .to(loser.ground, { alpha: 0.25, duration: 0.5 }, 0.35)
     .set({}, {}, '+=0.15');
   return tl;
 }

@@ -1,15 +1,19 @@
 // Entry point: Pixi application, world container, controls, resize and theme wiring.
 import { gsap } from 'gsap';
-import { Application, Assets, Container, Text, TextureStyle, path, type Texture } from 'pixi.js';
-import { createPokeApi, pickTwoIds } from './api/pokeapi';
-import { defaultRng, mulberry32 } from './battle/rng';
-import type { Rng } from './battle/types';
+import { Application, Assets, Container, Text, TextureStyle, Ticker } from 'pixi.js';
+import { createPokeApi } from './api/pokeapi';
 import { BattleController } from './app/controller';
-import { loadWithDeadline, pixiForgetter } from './app/deadline';
+import { AudioEngine } from './audio/AudioEngine';
+import { parseSeed, seedQueue } from './app/seed';
 import { Button } from './view/Button';
 import { ControlsBar, type Insets } from './view/ControlsBar';
-import { fitWorld, layoutFor, pickOrientation, type WorldLayout } from './view/layout';
+import { fitWorld, layoutFor, logBand, pickOrientation, type WorldLayout } from './view/layout';
+import { Arena } from './view/Arena';
+import { BattleLog } from './view/BattleLog';
 import type { CritEffect } from './view/effects';
+import { enableGifSprites, loadSpriteArt } from './view/gifSprites';
+import { SeedLabel } from './view/SeedLabel';
+import { drawSpeaker } from './view/icons';
 import { StatusLayer } from './view/StatusLayer';
 import { setWorldTextResolution } from './view/fonts';
 import { prefersReducedMotion, watchTheme, type Theme } from './view/theme';
@@ -22,36 +26,24 @@ interface DevFlags {
   fail: number;
   /** `?forceMirror`: left fighter uses its mirrored front sprite. */
   forceMirror: boolean;
-  /** `?seed=N`: deterministic pair and battle. */
-  seed: number | null;
 }
 
 function readDevFlags(): DevFlags {
   const q = new URLSearchParams(location.search);
-  if (!import.meta.env.DEV) return { fail: 0, forceMirror: false, seed: null };
-  const seed = q.get('seed');
+  if (!import.meta.env.DEV) return { fail: 0, forceMirror: false };
   return {
     fail: Number(q.get('fail') ?? 0) || 0,
     forceMirror: q.has('forceMirror'),
-    seed: seed !== null && seed !== '' && Number.isFinite(Number(seed)) ? Number(seed) : null,
   };
 }
 
-/** Sprites get the same deadline as each PokeAPI request. */
-const SPRITE_TIMEOUT_MS = 8000;
-
-/**
- * `Assets.load` with a deadline (F45): a stalled request ends in the sprite error and
- * „Опитай пак“ instead of an endless loader. The timed-out request is dropped from Pixi's
- * loader, which would otherwise hand the same stalled promise to the retry.
- */
-function loadSprites(urls: string[]): Promise<Record<string, Texture>> {
-  const forget = pixiForgetter({
-    cache: Assets.cache,
-    promiseCache: Assets.loader.promiseCache,
-    toKey: (url) => path.toAbsolute(url),
-  });
-  return loadWithDeadline(urls, (u) => Assets.load<Texture>(u), SPRITE_TIMEOUT_MS, forget);
+/** `localStorage`, or null where reading it throws (blocked storage). */
+function safeLocalStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Reads `env(safe-area-inset-*)` through a hidden probe element. */
@@ -75,6 +67,12 @@ function createSafeAreaReader(): () => Insets {
 
 async function main(): Promise<void> {
   const flags = readDevFlags();
+  // `?seed=N` (every build, not only dev): the first battle is that one, so it can be shared.
+  const query = new URLSearchParams(location.search);
+  const seeds = seedQueue(parseSeed(query.get('seed')));
+  // `?animated` (every build, X9): animated GIF sprites instead of the task's still ones,
+  // where the browser can decode them (otherwise the still ones).
+  const animatedSprites = query.has('animated') && (await enableGifSprites());
   const statusLine = document.getElementById('status');
   const announce = (text: string) => {
     if (statusLine) statusLine.textContent = text;
@@ -132,31 +130,71 @@ async function main(): Promise<void> {
         }
       : {},
   );
-  const rng: Rng = flags.seed !== null ? mulberry32(flags.seed) : defaultRng;
+
+  // Sound starts on the first press of a button that starts a battle (browsers allow audio
+  // only after a user gesture); every press then clicks.
+  const audio = new AudioEngine(import.meta.env.BASE_URL, safeLocalStorage());
+  const press =
+    (action: () => void, unlock = false) =>
+    () => {
+      if (unlock) audio.unlock();
+      audio.play('tap');
+      action();
+    };
 
   // The controller is created below; the buttons call it through this reference.
   let controller: BattleController | null = null;
-  const status = new StatusLayer(theme, () => controller?.retry());
+  const status = new StatusLayer(
+    theme,
+    press(() => controller?.retry(), true),
+  );
   const newBattle = new Button({
     label: 'Нова битка',
     labels: ['Нова битка', 'Зареждане…'],
     kind: 'prominent',
     theme,
-    onPress: () => controller?.newBattle(),
+    onPress: press(() => {
+      // The battlefield stays empty until the first battle is asked for.
+      arena.visible = true;
+      controller?.newBattle();
+    }, true),
   });
   const speed = new Button({
     label: 'Скорост ×1',
     labels: ['Скорост ×1', 'Скорост ×2'],
     kind: 'secondary',
     theme,
-    onPress: () => controller?.toggleSpeed(),
+    onPress: press(() => controller?.toggleSpeed()),
   });
-  const skip = new Button({ label: 'Пропусни', kind: 'secondary', theme, onPress: () => controller?.skip() });
-  // Primary action trailing (HIG); on a narrow screen it wraps to its own row nearest the thumb.
-  const bar = new ControlsBar([speed, skip, newBattle]);
-  app.stage.addChild(world, status, bar);
+  const skip = new Button({ label: 'Пропусни', kind: 'secondary', theme, onPress: press(() => controller?.skip()) });
+  const replay = new Button({ label: 'Повтори', kind: 'secondary', theme, onPress: press(() => controller?.replay(), true) });
+  const soundLabel = () => (audio.muted ? 'Звук: изключен' : 'Звук: включен');
+  const sound: Button = new Button({
+    label: soundLabel(),
+    kind: 'secondary',
+    theme,
+    icon: (g, color) => drawSpeaker(g, color, !audio.muted),
+    onPress: () => {
+      audio.muted = !audio.muted;
+      sound.label = soundLabel();
+      announce(audio.muted ? 'Звукът е изключен.' : 'Звукът е включен.');
+      audio.play('tap');
+    },
+  });
+  // Primary action trailing (HIG); on a narrow screen it wraps to the bottom row, nearest the thumb.
+  // The sound switch is a setting, so it leads.
+  const bar = new ControlsBar([sound, speed, skip, replay, newBattle]);
+  const seedLabel = new SeedLabel(theme);
+  const battleLog = new BattleLog(theme);
+  app.stage.addChild(world, battleLog, status, seedLabel, bar);
 
   let worldLayout: WorldLayout = layoutFor(pickOrientation(app.screen.width, app.screen.height));
+  // world (scaled to fit) > camera (shaken by hits) > arena, then each battle's scene.
+  const camera = new Container({ label: 'camera' });
+  const arena = new Arena(worldLayout, theme);
+  arena.visible = false; // shown by the first „Нова битка“
+  camera.addChild(arena);
+  world.addChild(camera);
 
   function relayout(): void {
     const w = app.screen.width;
@@ -170,8 +208,15 @@ async function main(): Promise<void> {
     }
     const insets = readInsets();
     const barTop = bar.layout(w, h, insets);
+    seedLabel.layout(w, insets);
     // The layout (landscape / portrait) changes only between battles; mid-battle it only rescales.
-    if (!controller?.hasScene()) worldLayout = layoutFor(pickOrientation(w, h));
+    if (!controller?.hasScene()) {
+      const next = layoutFor(pickOrientation(w, h));
+      if (next !== worldLayout) {
+        worldLayout = next;
+        arena.draw(worldLayout, theme);
+      }
+    }
     const area = { x: insets.left, y: insets.top, width: w - insets.left - insets.right, height: barTop - insets.top };
     const fit = fitWorld(area, worldLayout);
     world.scale.set(fit.scale);
@@ -185,6 +230,7 @@ async function main(): Promise<void> {
     };
     walk(world);
     status.layout({ x: fit.x, y: fit.y, width: worldLayout.width * fit.scale, height: worldLayout.height * fit.scale });
+    battleLog.layout(logBand(fit, worldLayout, barTop));
   }
 
   function applyTheme(): void {
@@ -192,20 +238,29 @@ async function main(): Promise<void> {
     // the background is set from the current theme right after init.
     if (!app.renderer) return;
     app.renderer.background.color = theme.background;
-    for (const b of [newBattle, speed, skip]) b.applyTheme(theme);
+    for (const b of [newBattle, speed, skip, replay, sound]) b.applyTheme(theme);
+    seedLabel.applyTheme(theme);
+    battleLog.applyTheme(theme);
+    arena.draw(worldLayout, theme);
     status.applyTheme(theme);
     controller?.applyTheme(theme);
   }
 
   controller = new BattleController({
     api,
-    rng,
-    pickIds: () => pickTwoIds(rng),
-    loadTextures: loadSprites,
-    world,
+    audio,
+    nextSeed: seeds.next,
+    peekSeed: seeds.peek,
+    showSeed: (seed) => {
+      seedLabel.seed = seed;
+    },
+    loadTextures: loadSpriteArt,
+    animatedSprites,
+    world: camera,
     status,
-    buttons: { newBattle, speed, skip },
+    buttons: { newBattle, speed, skip, replay },
     announce,
+    battleLog,
     chooseLayout: () => {
       relayout();
       return worldLayout;
@@ -234,7 +289,7 @@ async function main(): Promise<void> {
 
   if (import.meta.env.DEV) {
     // Handle for the browser probes in .local/ (cleanup counts, ×2 timing, screenshots).
-    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets } });
+    Object.assign(globalThis, { __pokemon: { app, gsap, controller, world, Assets, audio, Ticker } });
   }
 }
 

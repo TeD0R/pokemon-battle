@@ -18,6 +18,11 @@ export interface ButtonOptions {
    * even when it sits above the others on screen.
    */
   tabFirst?: boolean;
+  /**
+   * Icon-only button: draws into `g` (centred at 0, 0) in the text colour, and `label`
+   * becomes the accessible name only. Redrawn on every state or label change.
+   */
+  icon?: (g: Graphics, color: number) => void;
 }
 
 const HEIGHT = 44; // HIG minimum hit target
@@ -35,6 +40,8 @@ export class Button extends Container {
   private readonly bg = new Graphics();
   private readonly ring = new Graphics();
   private readonly text: Text;
+  private readonly iconGfx = new Graphics();
+  private readonly drawIcon: ((g: Graphics, color: number) => void) | undefined;
   private readonly onPressCb: () => void;
   private readonly kind: ButtonKind;
   private theme: Theme;
@@ -56,6 +63,7 @@ export class Button extends Container {
     this.labelText = opts.label;
     this.onPressCb = opts.onPress;
     this.tabFirst = opts.tabFirst ?? false;
+    this.drawIcon = opts.icon;
 
     this.text = new Text({
       text: opts.label,
@@ -70,10 +78,12 @@ export class Button extends Container {
       }),
     );
     this.text.text = opts.label;
-    this.buttonWidth = Math.max(HEIGHT, Math.ceil(widest + PAD_X * 2));
+    this.buttonWidth = this.drawIcon ? HEIGHT : Math.max(HEIGHT, Math.ceil(widest + PAD_X * 2));
     this.text.position.set(this.buttonWidth / 2, HEIGHT / 2);
+    this.text.visible = !this.drawIcon;
+    this.iconGfx.position.set(this.buttonWidth / 2, HEIGHT / 2);
 
-    this.addChild(this.ring, this.bg, this.text);
+    this.addChild(this.ring, this.bg, this.text, this.iconGfx);
     this.hitArea = new Rectangle(0, 0, this.buttonWidth, HEIGHT);
 
     this.eventMode = 'static';
@@ -123,6 +133,7 @@ export class Button extends Container {
     this.accessibleTitle = value;
     this.accessibleHint = value;
     this.syncA11y();
+    if (this.drawIcon) this.redraw();
   }
 
   get enabled(): boolean {
@@ -190,7 +201,9 @@ export class Button extends Container {
     const t = this.theme;
     const prominent = this.kind === 'prominent';
     const fill = prominent ? t.prominentFill : t.secondaryFill;
-    this.text.style.fill = prominent ? t.prominentText : t.secondaryText;
+    const ink = prominent ? t.prominentText : t.secondaryText;
+    this.text.style.fill = ink;
+    if (this.drawIcon) this.drawIcon(this.iconGfx.clear(), ink);
 
     this.bg.clear().roundRect(0, 0, this.buttonWidth, HEIGHT, RADIUS).fill(fill);
     if (this.enabledFlag && (this.pressed || this.hovered)) {
@@ -210,5 +223,6 @@ export class Button extends Container {
     // Disabled: dimmed, not hidden. The focus ring stays fully visible.
     this.bg.alpha = this.enabledFlag ? 1 : 0.4;
     this.text.alpha = this.enabledFlag ? 1 : 0.45;
+    this.iconGfx.alpha = this.text.alpha;
   }
 }

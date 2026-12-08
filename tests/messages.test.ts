@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleResult, Pokemon, TurnEvent } from '../src/battle/types';
-import { turnAnnouncement } from '../src/app/messages';
+import { startAnnouncement, turnAnnouncement } from '../src/app/messages';
 
 function mon(displayName: string): Pokemon {
   return {
@@ -14,6 +14,9 @@ function mon(displayName: string): Pokemon {
     front: 'front.png',
     back: 'back.png',
     types: ['normal'],
+    cry: null,
+    animFront: null,
+    animBack: null,
   };
 }
 
@@ -55,5 +58,15 @@ describe('turnAnnouncement', () => {
     expect(turnAnnouncement(turn({ mult: 2, crit: true }), result)).toBe(
       'Rattata нанася 10 щети, критичен удар, много ефективно. Gastly: 140 HP.',
     );
+  });
+});
+
+describe('startAnnouncement', () => {
+  it('names both fighters and who attacks first', () => {
+    expect(startAnnouncement(result)).toBe('Rattata срещу Gastly. Rattata атакува пръв.');
+  });
+
+  it('ends with the seed the screen shows, so a screen-reader user can share the battle', () => {
+    expect(startAnnouncement(result, 48213)).toBe('Rattata срещу Gastly. Rattata атакува пръв. seed 48213.');
   });
 });

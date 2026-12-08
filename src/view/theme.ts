@@ -7,6 +7,13 @@ export interface Theme {
   background: number;
   /** Platform ellipse under each fighter. */
   ground: number;
+  /** Arena floor below the horizon (X5); the sky above it is `background`. */
+  floor: number;
+  /** Horizon and floor lines (decorative). */
+  floorLine: number;
+  /** Soft shadow at each fighter's feet, drawn at `shadowAlpha`. */
+  shadow: number;
+  shadowAlpha: number;
   text: number;
   textSecondary: number;
   hpTrack: number;
@@ -29,7 +36,11 @@ export interface Theme {
 export const LIGHT: Theme = {
   name: 'light',
   background: 0xf2f2f7,
-  ground: 0xe0e0e6,
+  ground: 0xd5d5de,
+  floor: 0xe6e6ed,
+  floorLine: 0xd6d6df,
+  shadow: 0x000000,
+  shadowAlpha: 0.16,
   text: 0x1c1c1e,
   textSecondary: 0x5c5c61,
   hpTrack: 0xe5e5ea,
@@ -48,7 +59,11 @@ export const LIGHT: Theme = {
 export const DARK: Theme = {
   name: 'dark',
   background: 0x1c1c1e,
-  ground: 0x2c2c2e,
+  ground: 0x333338,
+  floor: 0x252528,
+  floorLine: 0x323236,
+  shadow: 0x000000,
+  shadowAlpha: 0.5,
   text: 0xffffff,
   textSecondary: 0xaeaeb2,
   hpTrack: 0x3a3a3c,
@@ -105,6 +120,11 @@ export function contrastPairs(t: Theme): ContrastPair[] {
   return [
     { label: 'text on background', fg: t.text, bg: t.background, min: 4.5 },
     { label: 'text on ground', fg: t.text, bg: t.ground, min: 4.5 },
+    // The names, HP numbers and floating texts can stand on the arena floor (X5).
+    { label: 'text on floor', fg: t.text, bg: t.floor, min: 4.5 },
+    { label: 'secondary text on floor', fg: t.textSecondary, bg: t.floor, min: 4.5 },
+    { label: 'crit text on floor', fg: t.crit, bg: t.floor, min: 4.5 },
+    { label: 'focus ring on floor', fg: t.focusRing, bg: t.floor, min: 3 },
     { label: 'secondary text on background', fg: t.textSecondary, bg: t.background, min: 4.5 },
     { label: 'prominent button text', fg: t.prominentText, bg: t.prominentFill, min: 4.5 },
     { label: 'secondary button text', fg: t.secondaryText, bg: t.secondaryFill, min: 4.5 },

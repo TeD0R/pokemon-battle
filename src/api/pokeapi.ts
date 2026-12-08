@@ -70,7 +70,7 @@ function dataError(message: string): PokeApiError {
 export function mapPokemon(json: unknown): Pokemon {
   if (!isRecord(json)) throw dataError('Response is not an object');
 
-  const { id, name, stats, sprites, types } = json;
+  const { id, name, stats, sprites, types, cries } = json;
   if (typeof id !== 'number' || !Number.isInteger(id)) throw dataError('Missing id');
   if (typeof name !== 'string' || name.length === 0) throw dataError('Missing name');
 
@@ -119,7 +119,20 @@ export function mapPokemon(json: unknown): Pokemon {
     // An empty string is no URL: treat it like a missing back sprite (mirrored front instead).
     back: typeof back === 'string' && back.length > 0 ? back : null,
     types: typed.map((t) => t.name),
+    // Optional extra (X7): a missing or odd value means no cry, never an error.
+    cry: isRecord(cries) && typeof cries.latest === 'string' && cries.latest.length > 0 ? cries.latest : null,
+    ...animatedSprites(sprites),
   };
+}
+
+/** `sprites.versions['generation-v']['black-white'].animated` (X9); anything missing or odd is null. */
+function animatedSprites(sprites: Record<string, unknown>): { animFront: string | null; animBack: string | null } {
+  let node: unknown = sprites;
+  for (const key of ['versions', 'generation-v', 'black-white', 'animated']) {
+    node = isRecord(node) && Object.hasOwn(node, key) ? node[key] : null;
+  }
+  const url = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null);
+  return isRecord(node) ? { animFront: url(node.front_default), animBack: url(node.back_default) } : { animFront: null, animBack: null };
 }
 
 /** Left fighter: back sprite, else the front sprite mirrored. Right fighter: front sprite. */
@@ -129,6 +142,21 @@ export function pickSprites(p: Pokemon): { left: string; mirrored: boolean; righ
     mirrored: p.back === null,
     right: p.front,
   };
+}
+
+/**
+ * X9 (`?animated`): the animated GIFs where the API has them, with the same rule as
+ * `pickSprites` (left: back, else the front mirrored). A side without GIFs keeps its still sprite.
+ */
+export function pickAnimatedSprites(left: Pokemon, right: Pokemon): { left: string; mirrored: boolean; right: string } {
+  const still = pickSprites(left);
+  const leftPick =
+    left.animBack !== null
+      ? { left: left.animBack, mirrored: false }
+      : left.animFront !== null
+        ? { left: left.animFront, mirrored: true }
+        : { left: still.left, mirrored: still.mirrored };
+  return { ...leftPick, right: right.animFront ?? right.front };
 }
 
 export interface PokeApiOptions {
@@ -149,11 +177,20 @@ export function createPokeApi(opts: PokeApiOptions = {}): PokeApi {
   const timeoutMs = opts.timeoutMs ?? 8000;
   const baseUrl = opts.baseUrl ?? 'https://pokeapi.co/api/v2';
   const cache = new Map<number, Pokemon>();
+  /** Requests still running, so a second caller (a prefetch, then the battle) shares one. */
+  const inflight = new Map<number, Promise<Pokemon>>();
 
-  async function fetchPokemon(id: number): Promise<Pokemon> {
+  function fetchPokemon(id: number): Promise<Pokemon> {
     const cached = cache.get(id);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) return Promise.resolve(cached);
+    const running = inflight.get(id);
+    if (running !== undefined) return running;
+    const request = load(id).finally(() => inflight.delete(id));
+    inflight.set(id, request);
+    return request;
+  }
 
+  async function load(id: number): Promise<Pokemon> {
     let res: Response;
     try {
       res = await fetchFn(`${baseUrl}/pokemon/${id}`, {

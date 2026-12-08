@@ -5,6 +5,7 @@ import {
   createPokeApi,
   displayName,
   mapPokemon,
+  pickAnimatedSprites,
   pickSprites,
   pickTwoIds,
 } from '../src/api/pokeapi';
@@ -116,6 +117,9 @@ describe('mapPokemon', () => {
       front: pikachuJson.sprites.front_default,
       back: pikachuJson.sprites.back_default,
       types: ['electric'],
+      cry: null,
+      animFront: null,
+      animBack: null,
     });
   });
 
@@ -125,6 +129,18 @@ describe('mapPokemon', () => {
     const p = mapPokemon(json);
     expect(p.back).toBeNull();
     expect(pickSprites(p)).toMatchObject({ left: p.front, mirrored: true });
+  });
+
+  it('maps cries.latest to cry (X7); a missing or odd value is no cry, not an error', () => {
+    const url = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/25.ogg';
+    const withCry = PIKACHU() as Record<string, unknown>;
+    withCry.cries = { latest: url, legacy: 'x.ogg' };
+    expect(mapPokemon(withCry).cry).toBe(url);
+    for (const cries of [undefined, null, {}, { latest: null }, { latest: '' }, { latest: 7 }, 'x.ogg']) {
+      const json = PIKACHU() as Record<string, unknown>;
+      json.cries = cries;
+      expect(mapPokemon(json).cry).toBeNull();
+    }
   });
 
   it('keeps the mr-mime fixture types in slot order', () => {
@@ -184,6 +200,36 @@ describe('pickSprites', () => {
     expect(s.left).toBe(base.front);
     expect(s.mirrored).toBe(true);
     expect(s.right).toBe(base.front);
+  });
+});
+
+describe('animated sprites (X9)', () => {
+  const BW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+  const withAnim = (front: unknown, back: unknown): Record<string, unknown> => {
+    const json = PIKACHU() as { sprites: Record<string, unknown> };
+    json.sprites.versions = { 'generation-v': { 'black-white': { animated: { front_default: front, back_default: back } } } };
+    return json;
+  };
+
+  it('maps the Black/White animated GIFs; missing or odd values are null, not errors', () => {
+    const p = mapPokemon(withAnim(`${BW}25.gif`, `${BW}back/25.gif`));
+    expect([p.animFront, p.animBack]).toEqual([`${BW}25.gif`, `${BW}back/25.gif`]);
+    expect(mapPokemon(PIKACHU())).toMatchObject({ animFront: null, animBack: null });
+    expect(mapPokemon(withAnim('', 3))).toMatchObject({ animFront: null, animBack: null });
+    const odd = PIKACHU() as { sprites: Record<string, unknown> };
+    odd.sprites.versions = 'nope';
+    expect(mapPokemon(odd)).toMatchObject({ animFront: null, animBack: null });
+  });
+
+  it('left: back GIF, else front GIF mirrored, else the still pick; right: front GIF, else still', () => {
+    const both = mapPokemon(withAnim('f.gif', 'b.gif'));
+    const frontOnly = mapPokemon(withAnim('f.gif', null));
+    const none = mapPokemon(PIKACHU());
+    expect(pickAnimatedSprites(both, both)).toEqual({ left: 'b.gif', mirrored: false, right: 'f.gif' });
+    expect(pickAnimatedSprites(frontOnly, both)).toEqual({ left: 'f.gif', mirrored: true, right: 'f.gif' });
+    expect(pickAnimatedSprites(none, none)).toEqual({ left: none.back, mirrored: false, right: none.front });
+    const noBack = { ...none, back: null };
+    expect(pickAnimatedSprites(noBack, none)).toEqual({ left: none.front, mirrored: true, right: none.front });
   });
 });
 
@@ -263,6 +309,39 @@ describe('fetchPokemon', () => {
     const p = await api.fetchPokemon(25);
     expect(attempt).toBe(2);
     expect(p.name).toBe('pikachu');
+  });
+
+  it('shares a request that is still running: two callers, one fetch (X10 prefetch)', async () => {
+    let release: (r: Response) => void = () => {};
+    let calls = 0;
+    const fn = (() => {
+      calls++;
+      return new Promise<Response>((resolve) => {
+        release = resolve;
+      });
+    }) as unknown as typeof fetch;
+    const api = createPokeApi({ fetchFn: fn });
+    const a = api.fetchPokemon(25);
+    const b = api.fetchPokemon(25);
+    release(jsonResponse(PIKACHU()));
+    expect(await b).toBe(await a);
+    expect(calls).toBe(1);
+  });
+
+  it('a shared request that fails is not kept: the next call fetches again', async () => {
+    let attempt = 0;
+    const fn = (async () => {
+      attempt++;
+      if (attempt === 1) throw new TypeError('offline');
+      return jsonResponse(PIKACHU());
+    }) as unknown as typeof fetch;
+    const api = createPokeApi({ fetchFn: fn });
+    const [a, b] = await Promise.allSettled([api.fetchPokemon(25), api.fetchPokemon(25)]);
+    expect(a.status).toBe('rejected');
+    expect(b.status).toBe('rejected');
+    expect(attempt).toBe(1);
+    expect((await api.fetchPokemon(25)).name).toBe('pikachu');
+    expect(attempt).toBe(2);
   });
 
   it('clearCache() forces a refetch', async () => {

@@ -52,6 +52,26 @@ export const PORTRAIT: WorldLayout = {
 /** PokeAPI sprites are 96 × 96. */
 export const SPRITE_SIZE = 96;
 
+/** A fighter's ground line (its feet) below its home point, and its platform's radii. */
+export function groundOf(layout: WorldLayout): { y: number; rx: number; ry: number } {
+  const size = SPRITE_SIZE * layout.spriteScale;
+  const rx = size / 2.6;
+  return { y: (size / 2) * 0.62, rx, ry: rx * 0.22 };
+}
+
+/**
+ * The drawn arena (X5): a horizon a little above the upper fighter's platform, so both
+ * fighters stand on the floor, and floor lines whose gaps grow towards the viewer.
+ */
+export function arenaGeometry(layout: WorldLayout): { horizonY: number; lines: number[] } {
+  const g = groundOf(layout);
+  const upperY = Math.min(layout.left.y, layout.right.y);
+  const horizonY = Math.round(upperY + g.y - g.ry * 3);
+  const depth = layout.height - horizonY;
+  const lines = [0.08, 0.22, 0.42, 0.68].map((f) => Math.round(horizonY + depth * f));
+  return { horizonY, lines };
+}
+
 /** Height of a fighter's info block (name, HP bar and "HP x / y"), in world px. */
 export function infoHeight(layout: WorldLayout): number {
   return Math.round(66 * layout.textScale);
@@ -65,6 +85,18 @@ export function infoHeight(layout: WorldLayout): number {
  */
 export function infoTop(layout: WorldLayout, side: Side, contentTop: number): number {
   return Math.max(6 - layout[side].y, Math.round(contentTop - 8 - infoHeight(layout)));
+}
+
+/**
+ * Scale for an animated sprite (X9) of `width × height` px: the still sprites' scale, or
+ * less when the GIF, standing on the ground line, would reach past the still sprite's
+ * 96 × 96 box (above it or to its sides). The layout rules made for the still sprites (the
+ * info block above, F39; the winner line, F32) then hold for GIFs too. Of ids 1–151,
+ * 13 front and 18 back GIFs are drawn smaller, most by less than a tenth.
+ */
+export function gifScale(layout: WorldLayout, width: number, height: number): number {
+  const above = SPRITE_SIZE / 2 + groundOf(layout).y / layout.spriteScale; // box px above the ground line
+  return layout.spriteScale * Math.min(1, above / height, SPRITE_SIZE / width);
 }
 
 export function pickOrientation(width: number, height: number): Orientation {
@@ -90,6 +122,17 @@ export function fitWorld(area: Rect, world: WorldLayout): { scale: number; x: nu
     x: area.x + (area.width - world.width * scale) / 2,
     y: area.y + (area.height - world.height * scale) / 2,
   };
+}
+
+/**
+ * The battle log's strip (X6), in screen pixels: across the battlefield, from just below
+ * the lower fighter's platform down to `bottom` (the top of the controls bar).
+ */
+export function logBand(fit: { scale: number; x: number; y: number }, layout: WorldLayout, bottom: number, pad = 8): Rect {
+  const g = groundOf(layout);
+  const lowerY = Math.max(layout.left.y, layout.right.y);
+  const top = fit.y + (lowerY + g.y + g.ry) * fit.scale + pad;
+  return { x: fit.x + pad, y: top, width: layout.width * fit.scale - 2 * pad, height: Math.max(0, bottom - pad - top) };
 }
 
 /** A point as fractions (0..1) of the battlefield's width and height, so it survives rescaling. */
