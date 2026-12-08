@@ -70,7 +70,7 @@ Built as planned; the numbers and choices are in PLAN.md, "Working decisions —
 ## E3 — Sound and music (X2, ~1.5–2 h with listening rounds)
 
 **Generation** (tvai, a local text-to-audio tool, checked 2026-12-06):
-- Command form: `tvai.py sfx "<prompt>" -n 4 --seed <s>` for the effects, `tvai.py loop "TrackType: Instrument. <prompt>" --bpm 150 --bars 8` for the music; takes go to the gitignored `.local/audio-gen/`, never into the tool's own folder. New model downloads need a fresh login first (PLAN.md F10); the exact command lines are in the gitignored `.local/notes/sound-generation.md`.
+- Command form, run from the tool's folder (`<tvai-dir>`): `TVAI_OUT="<repo>/.local/audio-gen" HF_HUB_OFFLINE=1 python3 tvai.py sfx "<prompt>" -n 4 --seed <s>` for the effects, and the same prefix with `tvai.py loop "TrackType: Instrument. <prompt>" --bpm 150 --bars 8` for the music. `TVAI_OUT` sends the takes to this repo's gitignored `.local/audio-gen/` (without it they land in the tool's own `out/`); `HF_HUB_OFFLINE=1` uses the cached models. A new model download needs a fresh Hugging Face login first (`uvx hf auth login`; PLAN.md F10). The exact paths are in the gitignored `.local/notes/sound-generation.md`.
 - Prompts describe the source, how it is struck and the room (tvai README, "Prompting"); they never name a game franchise. Music mood: upbeat, heroic, playful (tvai rule: no sad music).
 - Nobody here can listen: measure each take (length, 10–50 ms RMS envelope, spectral centroid), shortlist two per sound, and ask the owner to audition. The owner picks.
 
