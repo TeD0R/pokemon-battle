@@ -6,7 +6,7 @@ Task: [Zadacha_Frontend_Pokemon_Battle.md](Zadacha_Frontend_Pokemon_Battle.md). 
 
 This is the core task as merged into `main`: the plan, the decisions and the dated record of the checks behind them. The optional extras, their notes and the findings register from F34 on continue on the [`task/extras`](https://github.com/TeD0R/pokemon-battle/tree/task/extras) branch, which is never merged; its live demo is linked from the README.
 
-- **Branches:** `main` holds the task as set; `task/core` is the branch merged into it (PR #1, then a second pull request for F45 and F46 below); `task/extras` adds the extras on top of `task/core`.
+- **Branches:** `main` holds the task as set; `task/core` is the branch merged into it (PR #1, then PR #3 for F45 to F48 below); `task/extras` adds the extras on top of `task/core`.
 - **Delivery premortem (2026-12-08):** 22 failure stories for `main`, each closed by a browser probe, a mutation run, CI on the identical tree or a cited read; the table is on `task/extras` ("Delivery premortem — `main`, 2026-12-08"). It found F45 and F46, both fixed here.
 
 ## Stack (checked 2026-12-06 with a throwaway prototype)
@@ -270,7 +270,7 @@ Browser check: `.local/probe/f32-winner.mjs` (results in `f32-winner.json`; head
 
 ## Findings register
 
-Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in the register on `task/extras`. F45 and F46 came from the delivery premortem of `main` (2026-12-08).
+Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in the register on `task/extras`. F45 and F46 came from the delivery premortem of `main` (2026-12-08), F47 and F48 from the review of PR #3.
 
 | id | date | finding | status |
 |---|---|---|---|
@@ -309,3 +309,5 @@ Rows F34–F44 (GitHub Pages, the README checks, the extras and PR #2) are in th
 | F33 | 2026-12-07 | CI docker job on `332ddf5`: `curl: (56) Recv failure: Connection reset by peer` right after `docker compose up` (run 47785090579). F22's `--retry-connrefused` covers a refused connection, but Docker's port proxy accepts and then resets while nginx starts, and curl does not retry a reset | fixed 2026-12-07: `--retry-all-errors`. Locally the step passed 3 of 3 with the new flags, but the reset did not reproduce here (the old flags also passed 3 of 3); closed 2026-12-07: CI run 47793947332 on `51a8143` green, 5 of 5 |
 | F45 | 2026-12-08 | Delivery premortem of `main`: a sprite request that stalled (connection open, no bytes) left „Зареждане…“ up and „Нова битка“ locked with no message: `Assets.load` had no timeout, unlike the 8 s `AbortSignal.timeout` on each PokeAPI request | fixed 2026-12-08: `withTimeout` (`src/app/deadline.ts`) races the sprite load against an 8 s `AbortSignal.timeout`; the timed-out request leaves Pixi's loader cache, so „Опитай пак“ sends a fresh one. `tests/deadline.test.ts` (4 tests; 2 go red when the race is removed); browser probe `f45-stall.mjs`: sprite error after 8.2 s, the retry recovered. When the stalled request later completes, Pixi warns "[Cache] already has key" in the console (harmless) |
 | F46 | 2026-12-08 | Delivery premortem of `main`: `docs/PLAN.md` on `main` carried the session handover, which said `main` holds only the plan documents, the repo stays private and PR #1 is not merged; the register stopped at F33 with F33 still waiting for CI | fixed 2026-12-08: the handover is replaced by "Status (2026-12-08)" (the live handover stays on `task/extras`); F33 closed; pointer to F34–F44 |
+| F47 | 2026-12-08 | PR #3 review: a timed-out sprite request is not cancelled (Pixi's loader takes no abort signal), so each stall and retry leaves one request open until the browser gives up; over HTTP/1.1, with six connections per host, repeated stalls could fill the pool | accepted 2026-12-08: the sprite host (`raw.githubusercontent.com`) answers over HTTP/2, one multiplexed connection (`curl -w '%{http_version}'` prints 2); cancelling needs a custom texture loader (`fetch` with a signal, then a texture from the bitmap), too large a change before delivery. Reverse: write that loader |
+| F48 | 2026-12-08 | PR #3 review, six nits: the cache cleanup behind „Опитай пак“ after a sprite timeout had no test and deleted by the raw URL while Pixi keys by `path.toAbsolute`; the late-rejection test checked nothing; `EXTRAS.md` E3 dropped `TVAI_OUT` (takes would land in the tool's `out/`) and pointed to F10 for a login step that row no longer gives; this status note named "a second pull request" | fixed 2026-12-08: `34b510a` (`loadWithDeadline`, `pixiForgetter`, 4 new tests; each goes red when its part is broken) and the commit with this row (docs) |
